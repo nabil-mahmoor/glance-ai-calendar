@@ -18,6 +18,7 @@ const geistMono = Geist_Mono({
 
 const poppins = Poppins({
   weight: "400",
+  subsets: ["latin"],
 });
 
 const brunoAce = Bruno_Ace({
@@ -34,10 +35,10 @@ export default async function RootLayout({
   const session = await auth.api.getSession({ headers: await headers() });
 
   return (
-    <html lang="en">
-      <body className={`${poppins.className} ${geistMono.variable} ${brunoAce.variable} antialiased`}>
+    <html lang="en" suppressHydrationWarning>
+      <body className={`${poppins.className} ${geistMono.variable} ${brunoAce.variable} antialiased flex flex-col h-screen overflow-hidden`}>
         <Navigation session={session} />
-        <main className="min-h-screen">
+        <main className="flex-1 overflow-hidden">
           {children}
         </main>
         <Footer session={session} />

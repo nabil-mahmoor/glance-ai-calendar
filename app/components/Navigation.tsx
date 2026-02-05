@@ -6,11 +6,11 @@ import Link from "next/link";
 export default function Navigation({ session }: { session: Session | null }) {
   const user = session?.user;
 
-   if (session) {
-     console.log("Nav: Session exist --> ", session);
-   } else {
-     console.log("Nav: Session not exist");
-   }
+  if (session) {
+    console.log("Nav: Session exist --> ", session);
+  } else {
+    console.log("Nav: Session not exist");
+  }
 
   return (
     <header className="sticky top-0 z-50">
@@ -20,17 +20,17 @@ export default function Navigation({ session }: { session: Session | null }) {
             Glance
           </Link>
           {user ? (
-            <div className="flex items-center space-x-2 sm:space-x-3">
+            <div className="flex items-center gap-3">
               <Image
-                className="h-8 w-8 sm:h-10 sm:w-10 rounded-full"
-                width={10}
-                height={10}
+                className="h-10 w-10 rounded-full ring-2 ring-white/20"
+                width={40}
+                height={40}
                 src={user.image || ""}
                 alt="Profile image"
               />
-              <div className="text-xs sm:text-sm hidden xs:block">
-                <p className="text-white font-medium truncate max-w-[100px] sm:max-w-[150px]">{user.name}</p>
-                <p className="text-white/60 truncate max-w-[100px] sm:max-w-[150px]">{user.email}</p>
+              <div className="flex flex-col">
+                <p className="text-white font-medium text-sm">{user.name}</p>
+                <p className="text-gray-400 text-xs">{user.email}</p>
               </div>
             </div>
           ) : (

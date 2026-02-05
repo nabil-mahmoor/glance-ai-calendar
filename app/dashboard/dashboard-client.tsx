@@ -59,7 +59,7 @@ export default function DashboardClient({ session }: { session: Session }) {
   };
 
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-black flex flex-col">
+    <div className="relative h-full w-full overflow-y-auto bg-black flex flex-col">
       {/* Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute top-[15%] right-[20%] w-[600px] h-[600px] bg-blue-600/15 blur-[150px] rounded-full" />
@@ -86,7 +86,6 @@ export default function DashboardClient({ session }: { session: Session }) {
           <div
             className="flex justify-center mb-12"
             onMouseEnter={() => setShowSmartAddOptions(true)}
-            onMouseLeave={() => setShowSmartAddOptions(false)}
           >
             <div className="relative">
               {!showSmartAddOptions ? (
