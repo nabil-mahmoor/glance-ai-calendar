@@ -9,8 +9,6 @@ import { useEffect } from "react";
 export default function HomeClient({ session }: { session: Session | null }) {
   const router = useRouter();
 
-
-
   const handleSignInGoogle = async () => {
     await signInGoogle();
   };
@@ -22,19 +20,36 @@ export default function HomeClient({ session }: { session: Session | null }) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-black flex flex-col">
       {/* Background Glows */}
-      <div className="fixed inset-0 z-0 pointer-events-none">
+      <div className="fixed inset-0 z-0 pointer-events-none bg-[#0a0c10]">
         <div className="absolute top-[10%] left-[5%] w-125 h-125 bg-blue-600/20 blur-[150px] rounded-full" />
         <div className="absolute bottom-[15%] right-[10%] w-100 h-100 bg-blue-500/15 blur-[120px] rounded-full" />
         <div className="absolute top-[40%] right-[20%] w-75 h-75 bg-cyan-500/10 blur-[100px] rounded-full" />
       </div>
 
+      {/* background images */}
+      <div className="fixed inset-0 z-0 pointer-events-none opacity-20 mix-blend-screen overflow-hidden">
+        {/* img rotation */}
+        <div className="absolute inset-[-20%] rotate-[-12deg]">
+          <Image
+            src="/calendar.png"
+            alt="background"
+            height={680}
+            width={680}
+            className="object-cover"
+            style={{ justifySelf: "right", marginTop: "13%" }}
+            priority
+          />
+        </div>
+
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0a0c10]/80 to-[#0a0c10]/90" />
+      </div>
+
       {/* Main Content Container */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 flex-1 flex items-center">
         <div className="flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-6 sm:gap-8 lg:gap-10 xl:gap-12 w-full py-8 lg:py-0">
-
           {/* Left Side - Image */}
           <div className="w-full lg:w-1/2 flex justify-center lg:justify-start">
-            <div className="relative w-full max-w-55 sm:max-w-70 md:max-w-[320px] lg:max-w-85 xl:max-w-95 aspect-3/4">
+            <div className="relative w-full max-w-55 sm:max-w-70 md:max-w-[320px] lg:max-w-85 xl:max-w-95 aspect-7/8">
               <Image
                 src="/Sign_in.png"
                 alt="Night sky with tree"
@@ -48,7 +63,9 @@ export default function HomeClient({ session }: { session: Session | null }) {
           {/* Right Side - Content */}
           <div className="w-full lg:w-1/2 flex flex-col items-center lg:items-start gap-4 sm:gap-5 lg:gap-6 text-center lg:text-left px-2 sm:px-4 lg:px-0">
             <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-4xl xl:text-5xl font-bold text-white leading-tight">
-              Mark Your Day with<br />Generative AI
+              Mark Your Day with
+              <br />
+              Generative AI
             </h1>
 
             {session ? (
@@ -87,9 +104,17 @@ export default function HomeClient({ session }: { session: Session | null }) {
                 </button>
                 <p className="text-[10px] sm:text-xs text-gray-400 max-w-xs sm:max-w-sm px-2 sm:px-0">
                   By signing in, you agree to Generative AI's{" "}
-                  <span className="text-white hover:underline cursor-pointer">Terms of Service</span>,{" "}
-                  <span className="text-white hover:underline cursor-pointer">Privacy Policy</span> and{" "}
-                  <span className="text-white hover:underline cursor-pointer">Data Usage Properties</span>
+                  <span className="text-white hover:underline cursor-pointer">
+                    Terms of Service
+                  </span>
+                  ,{" "}
+                  <span className="text-white hover:underline cursor-pointer">
+                    Privacy Policy
+                  </span>{" "}
+                  and{" "}
+                  <span className="text-white hover:underline cursor-pointer">
+                    Data Usage Properties
+                  </span>
                 </p>
               </>
             )}

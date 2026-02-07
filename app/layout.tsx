@@ -30,7 +30,14 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${poppins.className} ${geistMono.variable} ${brunoAce.variable} antialiased flex flex-col h-screen overflow-hidden`}>
+      <body className={`${poppins.className} ${geistMono.variable} ${brunoAce.variable} antialiased flex flex-col min-h-screen overflow-hidden`}>
+
+      {/* Background Glows */}
+      <div className="fixed inset-0 z-0 pointer-events-none">
+        <div className="absolute top-[-10%] left-[-10%] w-[70%] h-[60%] bg-blue-900/20 blur-[120px] rounded-full animate-glow" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[70%] h-[60%] bg-indigo-900/20 blur-[120px] rounded-full animate-glow" />
+      </div>
+
         <Navigation session={session} />
         <main className="flex-1 overflow-hidden">
           {children}
