@@ -78,7 +78,7 @@ export default function Welcome({ session }: { session: Session | null }) {
         <p className="text-gray-400 text-sm uppercase tracking-[0.2em] my-2">Get Started</p>
 
         {/* Animated Heading */}
-        <div className="h-[100px] md:h-[100px] flex items-center justify-center overflow-hidden my-8 mt-auto">
+        <div className="h-25 md:h-25 flex items-center justify-center overflow-hidden my-8 mt-auto">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.h1
               key={words[index]}
@@ -96,7 +96,7 @@ export default function Welcome({ session }: { session: Session | null }) {
         </div>
 
         {/* Animated Subtext */}
-        <div className="h-[60px] md:h-[80px] my-5">
+        <div className="h-15 md:h-20 my-5">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.p
               key={subtexts[index]}
