@@ -7,16 +7,16 @@ export default function Navigation({ session }: { session: Session | null }) {
   const user = session?.user;
 
   if (session) {
-    console.log("Nav: Session exist --> ", session);
+    console.log(session);
   } else {
-    console.log("Nav: Session not exist");
+    console.log("Session doesn't exist");
   }
 
   return (
     <header className="sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20 sm:h-24">
-          <Link href="/" className="text-2xl sm:text-3xl md:text-4xl font-[family-name:var(--font-bruno-ace)]">
+          <Link href="/" className="text-2xl sm:text-3xl md:text-4xl font-(family-name:--font-bruno-ace)">
             Glance
           </Link>
           {user ? (

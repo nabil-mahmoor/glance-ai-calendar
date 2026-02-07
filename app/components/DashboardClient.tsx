@@ -62,9 +62,9 @@ export default function DashboardClient({ session }: { session: Session }) {
     <div className="relative h-full w-full overflow-y-auto bg-black flex flex-col">
       {/* Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute top-[15%] right-[20%] w-[600px] h-[600px] bg-blue-600/15 blur-[150px] rounded-full" />
-        <div className="absolute bottom-[10%] left-[15%] w-[500px] h-[500px] bg-blue-500/10 blur-[130px] rounded-full" />
-        <div className="absolute top-[40%] right-[50%] w-[400px] h-[400px] bg-cyan-500/8 blur-[120px] rounded-full" />
+        <div className="absolute top-[15%] right-[20%] w-150 h-150 bg-blue-600/15 blur-[150px] rounded-full" />
+        <div className="absolute bottom-[10%] left-[15%] w-125 h-125 bg-blue-500/10 blur-[130px] rounded-full" />
+        <div className="absolute top-[40%] right-[50%] w-100 h-100 bg-cyan-500/8 blur-[120px] rounded-full" />
       </div>
 
       {/* Main Content */}
@@ -125,7 +125,7 @@ export default function DashboardClient({ session }: { session: Session }) {
               onMouseLeave={() => setHoveredEvent(null)}
             >
               {/* Ruler Line */}
-              <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-gray-600 to-transparent" />
+              <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-gray-600 to-transparent" />
 
               {/* Ruler Marks */}
               <div className="absolute top-0 left-0 right-0 flex justify-between">
@@ -158,7 +158,7 @@ export default function DashboardClient({ session }: { session: Session }) {
                     {hoveredEvent === event.id && (
                       <div className="absolute top-12 left-1/2 transform -translate-x-1/2 w-72 bg-black/90 backdrop-blur-md border border-white/20 rounded-lg p-5 shadow-2xl z-30 mt-2">
                         <div className="flex items-start gap-3 mb-2">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-500 to-purple-500 flex items-center justify-center shrink-0">
                             <span className="text-white text-sm">{event.icon}</span>
                           </div>
                           <div className="flex-1">
@@ -174,7 +174,7 @@ export default function DashboardClient({ session }: { session: Session }) {
             </div>
 
             {/* Horizontal Line Separator */}
-            <div className="w-full h-px bg-gradient-to-r from-transparent via-white/20 to-transparent my-8" />
+            <div className="w-full h-px bg-linear-to-r from-transparent via-white/20 to-transparent my-8" />
           </div>
         </div>
       </div>

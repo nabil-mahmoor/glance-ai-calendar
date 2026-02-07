@@ -22,19 +22,13 @@ export default function HomeClient({ session }: { session: Session | null }) {
     router.push("/dashboard");
   };
 
-  if (session) {
-    console.log("Session exist");
-  } else {
-    console.log("Session not exist");
-  }
-
   return (
-    <div className="relative h-screen w-full overflow-hidden bg-black flex flex-col">
+    <div className="relative min-h-dvh w-full overflow-hidden bg-black flex flex-col">
       {/* Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none">
-        <div className="absolute top-[10%] left-[5%] w-[500px] h-[500px] bg-blue-600/20 blur-[150px] rounded-full" />
-        <div className="absolute bottom-[15%] right-[10%] w-[400px] h-[400px] bg-blue-500/15 blur-[120px] rounded-full" />
-        <div className="absolute top-[40%] right-[20%] w-[300px] h-[300px] bg-cyan-500/10 blur-[100px] rounded-full" />
+        <div className="absolute top-[10%] left-[5%] w-125 h-125 bg-blue-600/20 blur-[150px] rounded-full" />
+        <div className="absolute bottom-[15%] right-[10%] w-100 h-100 bg-blue-500/15 blur-[120px] rounded-full" />
+        <div className="absolute top-[40%] right-[20%] w-75 h-75 bg-cyan-500/10 blur-[100px] rounded-full" />
       </div>
 
       {/* Main Content Container */}
@@ -43,7 +37,7 @@ export default function HomeClient({ session }: { session: Session | null }) {
           
           {/* Left Side - Image */}
           <div className="w-full lg:w-1/2 flex justify-center lg:justify-start">
-            <div className="relative w-full max-w-[220px] sm:max-w-[280px] md:max-w-[320px] lg:max-w-[340px] xl:max-w-[380px] aspect-[3/4]">
+            <div className="relative w-full max-w-55 sm:max-w-70 md:max-w-[320px] lg:max-w-85 xl:max-w-95 aspect-3/4">
               <Image
                 src="/Sign_in.png"
                 alt="Night sky with tree"

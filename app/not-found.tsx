@@ -31,7 +31,7 @@ export default function NotFound() {
           404
         </motion.h1>
 
-        <h2 className="text-3xl font-semibold mb-4 mt-[-40px]">Oops! Page Not Found</h2>
+        <h2 className="text-3xl font-semibold mb-4 -mt-10">Oops! Page Not Found</h2>
         
         <p className="text-gray-400 mb-10 max-w-md mx-auto">
           The page you're looking for doesn't exist or has been moved. 
