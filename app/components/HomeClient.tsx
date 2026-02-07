@@ -9,10 +9,7 @@ import { useEffect } from "react";
 export default function HomeClient({ session }: { session: Session | null }) {
   const router = useRouter();
 
-  useEffect(() => {
-    // Scroll down slightly on page load for natural centering
-    window.scrollTo({ top: 60, behavior: 'smooth' });
-  }, []);
+
 
   const handleSignInGoogle = async () => {
     await signInGoogle();
@@ -23,7 +20,7 @@ export default function HomeClient({ session }: { session: Session | null }) {
   };
 
   return (
-    <div className="relative min-h-dvh w-full overflow-hidden bg-black flex flex-col">
+    <div className="relative h-full w-full overflow-hidden bg-black flex flex-col">
       {/* Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute top-[10%] left-[5%] w-125 h-125 bg-blue-600/20 blur-[150px] rounded-full" />
@@ -34,7 +31,7 @@ export default function HomeClient({ session }: { session: Session | null }) {
       {/* Main Content Container */}
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 xl:px-16 flex-1 flex items-center">
         <div className="flex flex-col lg:flex-row items-center justify-center lg:justify-between gap-6 sm:gap-8 lg:gap-10 xl:gap-12 w-full py-8 lg:py-0">
-          
+
           {/* Left Side - Image */}
           <div className="w-full lg:w-1/2 flex justify-center lg:justify-start">
             <div className="relative w-full max-w-55 sm:max-w-70 md:max-w-[320px] lg:max-w-85 xl:max-w-95 aspect-3/4">

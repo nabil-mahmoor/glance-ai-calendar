@@ -316,10 +316,10 @@ export default function InputClient({ session }: { session: Session }) {
                         </div>
                     </div>
                 ) : (
-                    <div className="hidden md:flex w-3/4 shrink-0 flex-col overflow-hidden border-r border-white/10">
+                    <div className="flex w-full md:w-3/4 shrink-0 flex-col overflow-hidden border-r border-white/10 bg-black z-20 md:bg-transparent">
                         {/* CalendarIcon View Header */}
-                        <div className="shrink-0 px-6 py-4 border-b border-white/10">
-                            <div className="flex items-center justify-between mb-4">
+                        <div className="shrink-0 px-4 md:px-6 py-4 border-b border-white/10">
+                            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                                 <div className="flex items-center gap-3">
                                     <button
                                         onClick={() => setShowCalendarIconView(false)}
@@ -327,12 +327,12 @@ export default function InputClient({ session }: { session: Session }) {
                                     >
                                         <CaretLeftIcon size={24} weight="bold" />
                                     </button>
-                                    <h2 className="text-2xl font-bold text-white">CalendarIcon View</h2>
+                                    <h2 className="text-xl md:text-2xl font-bold text-white">Calendar View</h2>
                                 </div>
-                                <div className="flex gap-2 bg-black/40 p-1 rounded-lg">
+                                <div className="flex gap-1 md:gap-2 bg-white/5 md:bg-black/40 p-1 rounded-lg overflow-x-auto">
                                     <button
                                         onClick={() => setCalendarIconViewType('day')}
-                                        className={`px-4 py-2 text-sm font-medium rounded transition-all ${calendarIconViewType === 'day'
+                                        className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === 'day'
                                             ? 'bg-blue-500 text-white'
                                             : 'text-white/60 hover:text-white'
                                             }`}
@@ -341,7 +341,7 @@ export default function InputClient({ session }: { session: Session }) {
                                     </button>
                                     <button
                                         onClick={() => setCalendarIconViewType('week')}
-                                        className={`px-4 py-2 text-sm font-medium rounded transition-all ${calendarIconViewType === 'week'
+                                        className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === 'week'
                                             ? 'bg-blue-500 text-white'
                                             : 'text-white/60 hover:text-white'
                                             }`}
@@ -350,7 +350,7 @@ export default function InputClient({ session }: { session: Session }) {
                                     </button>
                                     <button
                                         onClick={() => setCalendarIconViewType('month')}
-                                        className={`px-4 py-2 text-sm font-medium rounded transition-all ${calendarIconViewType === 'month'
+                                        className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === 'month'
                                             ? 'bg-blue-500 text-white'
                                             : 'text-white/60 hover:text-white'
                                             }`}
@@ -359,7 +359,7 @@ export default function InputClient({ session }: { session: Session }) {
                                     </button>
                                     <button
                                         onClick={() => setCalendarIconViewType('year')}
-                                        className={`px-4 py-2 text-sm font-medium rounded transition-all ${calendarIconViewType === 'year'
+                                        className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === 'year'
                                             ? 'bg-blue-500 text-white'
                                             : 'text-white/60 hover:text-white'
                                             }`}
@@ -371,7 +371,7 @@ export default function InputClient({ session }: { session: Session }) {
                         </div>
 
                         {/* CalendarIcon Content - Scrollable */}
-                        <div className="flex-1 overflow-hidden px-6 py-6 flex flex-col">
+                        <div className="flex-1 overflow-hidden px-4 md:px-6 py-6 flex flex-col">
                             {/* Day View */}
                             {calendarIconViewType === 'day' && (
                                 <div className="flex flex-col h-full">
@@ -379,29 +379,29 @@ export default function InputClient({ session }: { session: Session }) {
                                         <button className="text-white/70 hover:text-white transition-colors">
                                             <CaretLeftIcon size={24} weight="bold" />
                                         </button>
-                                        <h3 className="text-xl font-semibold text-white">
+                                        <h3 className="text-lg md:text-xl font-semibold text-white">
                                             Saturday, January 9
                                         </h3>
                                         <button className="text-white/70 hover:text-white transition-colors">
                                             <CaretRightIcon size={24} weight="bold" />
                                         </button>
                                     </div>
-                                    <div className="bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden flex-1 flex flex-col">
+                                    <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden flex-1 flex flex-col">
                                         <div className="grid grid-cols-12 border-b border-white/10 p-4 bg-white/5 shrink-0">
-                                            <div className="col-span-2 text-white/40 text-sm font-semibold">GMT +5</div>
-                                            <div className="col-span-10 text-white text-base font-semibold">
+                                            <div className="col-span-3 md:col-span-2 text-white/40 text-xs md:text-sm font-semibold">GMT +5</div>
+                                            <div className="col-span-9 md:col-span-10 text-white text-sm md:text-base font-semibold">
                                                 9 Jan, Saturday
                                             </div>
                                         </div>
                                         <div className="flex-1 overflow-y-auto">
                                             {Array.from({ length: 24 }).map((_, hour) => (
                                                 <div key={hour} className="grid grid-cols-12 border-b border-white/5 hover:bg-white/5 transition-colors">
-                                                    <div className="col-span-2 p-4 text-white/40 text-sm text-right pr-6">
+                                                    <div className="col-span-3 md:col-span-2 p-2 md:p-4 text-white/40 text-xs md:text-sm text-right pr-4 md:pr-6">
                                                         {String(hour).padStart(2, '0')}:00
                                                     </div>
-                                                    <div className="col-span-10 p-4 border-l border-white/5 min-h-20">
+                                                    <div className="col-span-9 md:col-span-10 p-2 md:p-4 border-l border-white/5 min-h-16 md:min-h-20">
                                                         {hour === 18 && (
-                                                            <div className="bg-yellow-500 text-black p-4 rounded-lg font-medium">
+                                                            <div className="bg-yellow-500 text-black p-2 md:p-4 rounded-lg font-medium text-xs md:text-base">
                                                                 18:00 Tech Networking Night
                                                             </div>
                                                         )}
@@ -420,41 +420,43 @@ export default function InputClient({ session }: { session: Session }) {
                                         <button className="text-white/70 hover:text-white transition-colors">
                                             <CaretLeftIcon size={24} weight="bold" />
                                         </button>
-                                        <h3 className="text-xl font-semibold text-white">Week 2 - January {currentYear}</h3>
+                                        <h3 className="text-lg md:text-xl font-semibold text-white">Week 2 - January {currentYear}</h3>
                                         <button className="text-white/70 hover:text-white transition-colors">
                                             <CaretRightIcon size={24} weight="bold" />
                                         </button>
                                     </div>
-                                    <div className="bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden flex-1 flex flex-col">
-                                        {/* Week Header */}
-                                        <div className="grid grid-cols-8 border-b border-white/10 bg-white/5 shrink-0">
-                                            <div className="p-4 text-white/40 text-sm font-semibold">GMT +5</div>
-                                            {['4 Mon', '5 Tue', '6 Wed', '7 Thu', '8 Fri', '9 Sat', '10 Sun'].map((day, i) => (
-                                                <div key={i} className={`p-4 text-center ${i === 4 ? 'bg-blue-500/20' : ''}`}>
-                                                    <span className={`text-sm font-semibold ${i === 4 ? 'text-blue-300' : 'text-white/80'}`}>
-                                                        {day}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                        {/* Time Slots */}
-                                        <div className="flex-1 overflow-y-auto">
-                                            {Array.from({ length: 24 }).map((_, hour) => (
-                                                <div key={hour} className="grid grid-cols-8 border-b border-white/5 hover:bg-white/5 transition-colors">
-                                                    <div className="p-3 text-white/40 text-sm text-right pr-4">
-                                                        {String(hour).padStart(2, '0')}:00
+                                    <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden flex-1 flex flex-col overflow-x-auto">
+                                        <div className="min-w-[600px]">
+                                            {/* Week Header */}
+                                            <div className="grid grid-cols-8 border-b border-white/10 bg-white/5 shrink-0">
+                                                <div className="p-4 text-white/40 text-sm font-semibold">GMT +5</div>
+                                                {['4 Mon', '5 Tue', '6 Wed', '7 Thu', '8 Fri', '9 Sat', '10 Sun'].map((day, i) => (
+                                                    <div key={i} className={`p-4 text-center ${i === 4 ? 'bg-blue-500/20' : ''}`}>
+                                                        <span className={`text-sm font-semibold ${i === 4 ? 'text-blue-300' : 'text-white/80'}`}>
+                                                            {day}
+                                                        </span>
                                                     </div>
-                                                    {Array.from({ length: 7 }).map((_, day) => (
-                                                        <div key={day} className="p-3 border-l border-white/5 min-h-16">
-                                                            {hour === 11 && day === 4 && (
-                                                                <div className="bg-cyan-500 text-white text-sm p-2 rounded font-medium">
-                                                                    Tech Netw...
-                                                                </div>
-                                                            )}
+                                                ))}
+                                            </div>
+                                            {/* Time Slots */}
+                                            <div className="flex-1 overflow-y-auto">
+                                                {Array.from({ length: 24 }).map((_, hour) => (
+                                                    <div key={hour} className="grid grid-cols-8 border-b border-white/5 hover:bg-white/5 transition-colors">
+                                                        <div className="p-3 text-white/40 text-sm text-right pr-4">
+                                                            {String(hour).padStart(2, '0')}:00
                                                         </div>
-                                                    ))}
-                                                </div>
-                                            ))}
+                                                        {Array.from({ length: 7 }).map((_, day) => (
+                                                            <div key={day} className="p-3 border-l border-white/5 min-h-16">
+                                                                {hour === 11 && day === 4 && (
+                                                                    <div className="bg-cyan-500 text-white text-sm p-2 rounded font-medium">
+                                                                        Tech Netw...
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
@@ -462,34 +464,34 @@ export default function InputClient({ session }: { session: Session }) {
 
                             {/* Month View */}
                             {calendarIconViewType === 'month' && (
-                                <div className="max-w-5xl mx-auto h-full flex flex-col">
+                                <div className="max-w-5xl mx-auto h-full flex flex-col w-full">
                                     <div className="flex items-center justify-center gap-4 mb-6 shrink-0">
                                         <button onClick={previousMonth} className="text-white/70 hover:text-white transition-colors">
                                             <CaretLeftIcon size={24} weight="bold" />
                                         </button>
-                                        <h3 className="text-2xl font-semibold text-white">
+                                        <h3 className="text-xl md:text-2xl font-semibold text-white">
                                             {MONTH_NAMES[currentMonth]} {currentYear}
                                         </h3>
                                         <button onClick={nextMonth} className="text-white/70 hover:text-white transition-colors">
                                             <CaretRightIcon size={24} weight="bold" />
                                         </button>
                                     </div>
-                                    <div className="bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl p-8 flex-1 flex flex-col">
-                                        <div className="grid grid-cols-7 gap-6 mb-6">
+                                    <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl p-4 md:p-8 flex-1 flex flex-col">
+                                        <div className="grid grid-cols-7 gap-2 md:gap-6 mb-4 md:mb-6">
                                             {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
-                                                <div key={day} className="text-center text-white/60 text-base font-semibold">
+                                                <div key={day} className="text-center text-white/60 text-xs md:text-base font-semibold">
                                                     {day}
                                                 </div>
                                             ))}
                                         </div>
-                                        <div className="grid grid-cols-7 gap-6 flex-1">
+                                        <div className="grid grid-cols-7 gap-2 md:gap-6 flex-1">
                                             {calendarIconDays.map((day, index) => (
                                                 <div
                                                     key={index}
                                                     className={`
-                                                        aspect-square flex items-center justify-center text-xl rounded-xl cursor-pointer transition-all
+                                                        aspect-square flex items-center justify-center text-sm md:text-xl rounded-lg md:rounded-xl cursor-pointer transition-all
                                                         ${!day ? 'invisible' : ''}
-                                                        ${isToday(day) ? 'bg-blue-500 text-white font-bold ring-4 ring-blue-400' : 'text-white/80 hover:bg-white/10'}
+                                                        ${isToday(day) ? 'bg-blue-500 text-white font-bold ring-2 md:ring-4 ring-blue-400' : 'text-white/80 hover:bg-white/10'}
                                                     `}
                                                 >
                                                     {day}
@@ -507,23 +509,23 @@ export default function InputClient({ session }: { session: Session }) {
                                         <button className="text-white/70 hover:text-white transition-colors">
                                             <CaretLeftIcon size={24} weight="bold" />
                                         </button>
-                                        <h3 className="text-2xl font-semibold text-white">
+                                        <h3 className="text-xl md:text-2xl font-semibold text-white">
                                             {currentYear}
                                         </h3>
                                         <button className="text-white/70 hover:text-white transition-colors">
                                             <CaretRightIcon size={24} weight="bold" />
                                         </button>
                                     </div>
-                                    <div className="grid grid-cols-3 gap-6">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pb-20 md:pb-0">
                                         {Array.from({ length: 12 }).map((_, monthIndex) => (
-                                            <div key={monthIndex} className="bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl p-4">
+                                            <div key={monthIndex} className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl p-4">
                                                 <h3 className="text-white text-base font-semibold mb-3 flex items-center justify-between">
                                                     {MONTH_NAMES[monthIndex]}
                                                     {monthIndex === 0 && <span className="w-5 h-5 rounded-full bg-blue-500 flex items-center justify-center text-xs">2</span>}
                                                 </h3>
                                                 <div className="grid grid-cols-7 gap-1">
                                                     {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => (
-                                                        <div key={i} className="text-center text-white/40 text-xs font-medium">
+                                                        <div key={i} className="text-center text-white/40 text-[10px] font-medium">
                                                             {day}
                                                         </div>
                                                     ))}
@@ -531,7 +533,7 @@ export default function InputClient({ session }: { session: Session }) {
                                                         <div
                                                             key={i}
                                                             className={`
-                                                                aspect-square flex items-center justify-center text-xs rounded cursor-pointer transition-all
+                                                                aspect-square flex items-center justify-center text-[10px] rounded cursor-pointer transition-all
                                                                 ${!day ? 'invisible' : ''}
                                                                 ${isToday(day) && monthIndex === today.getMonth() ? 'bg-blue-500 text-white font-semibold' : 'text-white/70 hover:bg-white/10'}
                                                             `}
@@ -551,10 +553,35 @@ export default function InputClient({ session }: { session: Session }) {
 
 
                 {/* Main Content Area - Always visible */}
-                <div className="flex-1 flex flex-col overflow-hidden">
+                <div className={`flex-1 flex flex-col overflow-hidden ${showCalendarIconView ? 'hidden md:flex' : 'flex'}`}>
                     {/* Scrollable Content */}
                     <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-4">
                         <div className="max-w-3xl mx-auto">
+
+                            {/* Mobile Calendar View, Tasks, & AI History Buttons */}
+                            <div className="md:hidden mb-4 grid grid-cols-3 gap-2">
+                                <button
+                                    onClick={() => setShowCalendarIconView(true)}
+                                    className="flex flex-col items-center justify-center gap-1 px-2 py-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-300 hover:bg-blue-500/20 transition-all"
+                                >
+                                    <CalendarIcon size={20} weight="bold" />
+                                    <span className="text-[10px] font-medium">Calendar</span>
+                                </button>
+                                <button
+                                    onClick={() => setShowTasksModal(true)}
+                                    className="flex flex-col items-center justify-center gap-1 px-2 py-3 rounded-xl bg-white/5 border border-white/10 text-white hover:bg-white/10 transition-all"
+                                >
+                                    <ListBulletsIcon size={20} weight="bold" />
+                                    <span className="text-[10px] font-medium">Tasks</span>
+                                </button>
+                                <button
+                                    onClick={() => setShowAIHistoryModal(true)}
+                                    className="flex flex-col items-center justify-center gap-1 px-2 py-3 rounded-xl bg-white/5 border border-white/10 text-white/70 hover:bg-white/10 transition-all"
+                                >
+                                    <ClockCounterClockwiseIcon size={20} weight="bold" />
+                                    <span className="text-[10px] font-medium">AI History</span>
+                                </button>
+                            </div>
 
                             {/* Top Input with Icon */}
                             <div className="relative mb-4">

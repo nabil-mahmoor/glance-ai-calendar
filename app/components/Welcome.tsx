@@ -66,19 +66,20 @@ export default function Welcome({ session }: { session: Session | null }) {
       </div>
 
       {/* Side Arrows */}
-      <button onClick={prevStep} className="absolute left-8 z-20 p-2 hover:bg-white/10 rounded-full transition mb-80">
+      {/* Side Arrows */}
+      <button onClick={prevStep} className="hidden sm:block absolute left-4 md:left-8 z-20 p-2 hover:bg-white/10 rounded-full transition top-1/2 -translate-y-1/2">
         <CaretLeft size={32} weight="bold" />
       </button>
-      <button onClick={nextStep} className="absolute right-8 z-20 p-2 hover:bg-white/10 rounded-full transition mb-80">
+      <button onClick={nextStep} className="hidden sm:block absolute right-4 md:right-8 z-20 p-2 hover:bg-white/10 rounded-full transition top-1/2 -translate-y-1/2">
         <CaretRight size={32} weight="bold" />
       </button>
 
       {/* Main Content */}
-      <div className="z-10 text-center px-4 max-w-4xl mb-50">
-        <p className="text-gray-400 text-sm uppercase tracking-[0.2em] my-2">Get Started</p>
+      <div className="z-10 text-center px-4 max-w-4xl mb-20 sm:mb-50">
+        <p className="text-gray-400 text-xs sm:text-sm uppercase tracking-[0.2em] my-2">Get Started</p>
 
         {/* Animated Heading */}
-        <div className="h-25 md:h-25 flex items-center justify-center overflow-hidden my-8 mt-auto">
+        <div className="h-32 sm:h-40 flex items-center justify-center overflow-hidden my-4 sm:my-8 mt-auto">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.h1
               key={words[index]}
@@ -88,7 +89,7 @@ export default function Welcome({ session }: { session: Session | null }) {
               animate="animate"
               exit="exit"
               transition={{ duration: 0.5, ease: "easeInOut" }}
-              className="text-6xl md:text-7xl font-bold tracking-tight absolute"
+              className="text-3xl sm:text-5xl md:text-7xl font-bold tracking-tight absolute px-4"
             >
               {words[index]}
             </motion.h1>
@@ -96,7 +97,7 @@ export default function Welcome({ session }: { session: Session | null }) {
         </div>
 
         {/* Animated Subtext */}
-        <div className="h-15 md:h-20 my-5">
+        <div className="h-32 sm:h-24 my-5 flex items-start sm:items-center justify-center">
           <AnimatePresence mode="wait" custom={direction}>
             <motion.p
               key={subtexts[index]}
@@ -106,7 +107,7 @@ export default function Welcome({ session }: { session: Session | null }) {
               animate="animate"
               exit="exit"
               transition={{ duration: 0.5, delay: 0.1 }}
-              className="text-gray-400 text-lg md:text-sm max-w-xl mx-auto leading-relaxed"
+              className="text-gray-400 text-sm sm:text-base md:text-lg max-w-xl mx-auto leading-relaxed px-2"
             >
               {subtexts[index]}
             </motion.p>

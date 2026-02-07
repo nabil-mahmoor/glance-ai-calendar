@@ -39,7 +39,7 @@ export default function DashboardClient({ session }: { session: Session }) {
   const router = useRouter();
   const [hoveredEvent, setHoveredEvent] = useState<number | null>(null);
   const [mousePosition, setMousePosition] = useState(0);
-  const [showSmartAddOptions, setShowSmartAddOptions] = useState(false);
+
 
   useEffect(() => {
     // Scroll down slightly on page load for natural centering
@@ -70,7 +70,7 @@ export default function DashboardClient({ session }: { session: Session }) {
       {/* Main Content */}
       <div className="relative z-10 flex-1 flex flex-col">
         {/* Content Container */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 flex flex-col justify-center py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex-1 flex flex-col justify-center py-10 sm:py-20">
           {/* Heading */}
           <div className="text-center mb-8">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight">
@@ -83,98 +83,77 @@ export default function DashboardClient({ session }: { session: Session }) {
           </div>
 
           {/* Smart Add Button */}
-          <div
-            className="flex justify-center mb-12"
-            onMouseEnter={() => setShowSmartAddOptions(true)}
-          >
+          <div className="flex justify-center mb-12">
             <div className="relative">
-              {!showSmartAddOptions ? (
-                <Link href="/input">
-                  <button className="px-6 py-2.5 rounded-lg bg-white text-black text-sm font-medium hover:shadow-lg hover:shadow-white/30 transition-all duration-300">
-                    Smart Add
-                  </button>
-                </Link>
-              ) : (
-                <div className="flex gap-3">
-                  <Link href="/input">
-                    <button className="px-6 py-2.5 rounded-lg bg-white text-black text-sm font-medium hover:shadow-lg hover:shadow-white/30 transition-all duration-300 hover:scale-105">
-                      Voice Input
-                    </button>
-                  </Link>
-                  <Link href="/input">
-                    <button className="px-6 py-2.5 rounded-lg bg-white text-black text-sm font-medium hover:shadow-lg hover:shadow-white/30 transition-all duration-300 hover:scale-105">
-                      Upload Image
-                    </button>
-                  </Link>
-                  <Link href="/input">
-                    <button className="px-6 py-2.5 rounded-lg bg-white text-black text-sm font-medium hover:shadow-lg hover:shadow-white/30 transition-all duration-300 hover:scale-105">
-                      Text Input
-                    </button>
-                  </Link>
-                </div>
-              )}
+              <Link href="/input">
+                <button className="px-6 py-2.5 rounded-lg bg-white text-black text-sm font-medium hover:shadow-[0_0_30px_rgba(59,130,246,0.6)] transition-all duration-300">
+                  Smart Add
+                </button>
+              </Link>
             </div>
           </div>
 
           {/* Timeline Section */}
-          <div className="relative w-full max-w-6xl mx-auto">
-            {/* Timeline Ruler */}
-            <div
-              className="relative h-20 mb-8"
-              onMouseMove={handleMouseMove}
-              onMouseLeave={() => setHoveredEvent(null)}
-            >
-              {/* Ruler Line */}
-              <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-gray-600 to-transparent" />
+          <div className="relative w-full max-w-6xl mx-auto overflow-x-auto scrollbar-hide">
+            <div className="min-w-[600px] px-4 sm:px-0">
+              {/* Timeline Ruler */}
+              <div
+                className="relative h-20 mb-8"
+                onMouseMove={handleMouseMove}
+                onMouseLeave={() => setHoveredEvent(null)}
+              >
+                {/* Ruler Line */}
+                <div className="absolute top-0 left-0 right-0 h-0.5 bg-linear-to-r from-transparent via-gray-600 to-transparent" />
 
-              {/* Ruler Marks */}
-              <div className="absolute top-0 left-0 right-0 flex justify-between">
-                {Array.from({ length: 25 }).map((_, i) => (
-                  <div key={i} className="relative">
-                    <div className={`w-px bg-gray-600 ${i % 4 === 0 ? 'h-4' : 'h-2'}`} />
+                {/* Ruler Marks */}
+                <div className="absolute top-0 left-0 right-0 flex justify-between">
+                  {Array.from({ length: 25 }).map((_, i) => (
+                    <div key={i} className="relative">
+                      <div className={`w-px bg-gray-600 ${i % 4 === 0 ? 'h-4' : 'h-2'}`} />
+                    </div>
+                  ))}
+                </div>
+
+                {/* Event Markers */}
+                {mockEvents.map((event) => (
+                  <div
+                    key={event.id}
+                    className="absolute top-8 transform -translate-x-1/2 cursor-pointer group"
+                    style={{ left: `${event.position}%` }}
+                    onMouseEnter={() => setHoveredEvent(event.id)}
+                    onMouseLeave={() => setHoveredEvent(null)}
+                  >
+                    <div className="relative">
+                      {/* Vertical Line to Ruler */}
+                      <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-px h-8 bg-red-500" />
+
+                      {/* Icon */}
+                      <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-xl hover:bg-white/20 transition-all duration-300">
+                        {event.icon}
+                      </div>
+
+                      {/* Event Details Card (on hover) */}
+                      {hoveredEvent === event.id && (
+                        <div className="absolute top-12 left-1/2 transform -translate-x-1/2 w-72 bg-black/90 backdrop-blur-md border border-white/20 rounded-lg p-5 shadow-2xl z-30 mt-2">
+                          <div className="flex items-start gap-3 mb-2">
+                            <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-500 to-purple-500 flex items-center justify-center shrink-0">
+                              <span className="text-white text-sm">{event.icon}</span>
+                            </div>
+                            <div className="flex-1">
+                              <h3 className="text-white font-semibold text-base mb-1">{event.title}</h3>
+                            </div>
+                          </div>
+                          <p className="text-gray-400 text-sm leading-relaxed pl-11">{event.description}</p>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
 
-              {/* Event Markers */}
-              {mockEvents.map((event) => (
-                <div
-                  key={event.id}
-                  className="absolute top-8 transform -translate-x-1/2 cursor-pointer group"
-                  style={{ left: `${event.position}%` }}
-                  onMouseEnter={() => setHoveredEvent(event.id)}
-                  onMouseLeave={() => setHoveredEvent(null)}
-                >
-                  <div className="relative">
-                    {/* Vertical Line to Ruler */}
-                    <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-px h-8 bg-red-500" />
-
-                    {/* Icon */}
-                    <div className="w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 flex items-center justify-center text-xl hover:bg-white/20 transition-all duration-300">
-                      {event.icon}
-                    </div>
-
-                    {/* Event Details Card (on hover) */}
-                    {hoveredEvent === event.id && (
-                      <div className="absolute top-12 left-1/2 transform -translate-x-1/2 w-72 bg-black/90 backdrop-blur-md border border-white/20 rounded-lg p-5 shadow-2xl z-30 mt-2">
-                        <div className="flex items-start gap-3 mb-2">
-                          <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-500 to-purple-500 flex items-center justify-center shrink-0">
-                            <span className="text-white text-sm">{event.icon}</span>
-                          </div>
-                          <div className="flex-1">
-                            <h3 className="text-white font-semibold text-base mb-1">{event.title}</h3>
-                          </div>
-                        </div>
-                        <p className="text-gray-400 text-sm leading-relaxed pl-11">{event.description}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+              {/* Horizontal Line Separator */}
+              <div className="w-full h-px bg-linear-to-r from-transparent via-white/20 to-transparent my-8" />
             </div>
-
-            {/* Horizontal Line Separator */}
-            <div className="w-full h-px bg-linear-to-r from-transparent via-white/20 to-transparent my-8" />
           </div>
         </div>
       </div>
