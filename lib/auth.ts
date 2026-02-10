@@ -4,7 +4,7 @@ import { nextCookies } from "better-auth/next-js";
 import prisma from "./db";
 
 export const auth = betterAuth({
-  database: prismaAdapter(prisma, { provider: "postgresql"}),
+  database: prismaAdapter(prisma, { provider: "postgresql" }),
   baseURL: process.env.BETTER_AUTH_URL,
   socialProviders: {
     google: {
