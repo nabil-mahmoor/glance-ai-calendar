@@ -5,6 +5,9 @@ import { usePathname } from "next/navigation";
 
 export default function Footer({ session }: { session: Session | null }) {
   const pathname = usePathname();
+
+  if (pathname === "/input") return null;
+
   const user = session?.user;
 
   // Determine the target page based on login status
@@ -12,7 +15,7 @@ export default function Footer({ session }: { session: Session | null }) {
   const tryForFreeActive = user ? pathname === "/dashboard" : pathname === "/home";
 
   return (
-    <footer className="mx-auto flex flex-col items-center justify-center w-full sticky bottom-5 z-50">
+    <footer className="mx-auto flex flex-col items-center justify-center w-full sticky bottom-5 z-50 bg-[#0a0c10]">
       <div className="w-full max-w-300 h-px bg-linear-to-r from-transparent via-white/20 to-transparent mb-4" />
 
       {/* put glass effect to container and make separator line as a border */}
