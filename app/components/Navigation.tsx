@@ -8,12 +8,6 @@ import { signOut } from "@/lib/actions/auth-actions";
 export default function Navigation({ session }: { session: Session | null }) {
   const user = session?.user;
 
-  if (session) {
-    console.log(session);
-  } else {
-    console.log("Session doesn't exist");
-  }
-
   return (
     <header className="sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

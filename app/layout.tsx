@@ -27,6 +27,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const session = await auth.api.getSession({ headers: await headers() });
+  
+  if (session) {
+    console.log(session);
+  } else {
+    console.log("Session doesn't exist");
+  }
 
   return (
     <html lang="en" suppressHydrationWarning>

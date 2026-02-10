@@ -20,11 +20,19 @@
 }
 
 body {
-  @apply bg-background text-foreground
+  @apply bg-background text-foreground;
 }
 
 button {
-  @apply cursor-pointer
+  @apply cursor-pointer;
+}
+
+.event-row {
+  @apply grid grid-cols-[100px_auto] items-center space-x-3;
+}
+
+.event-title {
+  @apply text-black text-center bg-white rounded p-1.5 px-3;
 }
 
 @keyframes float {

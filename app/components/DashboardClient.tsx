@@ -95,7 +95,7 @@ export default function DashboardClient({ session }: { session: Session }) {
 
           {/* Timeline Section */}
           <div className="relative w-full max-w-6xl mx-auto overflow-x-auto scrollbar-hide">
-            <div className="min-w-[600px] px-4 sm:px-0">
+            <div className="min-w-150 px-4 sm:px-0">
               {/* Timeline Ruler */}
               <div
                 className="relative h-20 mb-8"
