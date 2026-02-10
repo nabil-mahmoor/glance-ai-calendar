@@ -19,8 +19,9 @@ import {
   SparkleIcon,
   StopCircleIcon,
   TrashIcon,
+  X,
 } from "@phosphor-icons/react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useEffect } from "react";
 import { eventSchema } from "../api/event-data/schema";
 
 const categories = [
@@ -67,8 +68,48 @@ const MONTH_NAMES = [
   "December",
 ];
 
+const compressImage = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        const MAX_WIDTH = 1024;
+        const MAX_HEIGHT = 1024;
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > MAX_WIDTH) {
+            height *= MAX_WIDTH / width;
+            width = MAX_WIDTH;
+          }
+        } else {
+          if (height > MAX_HEIGHT) {
+            width *= MAX_HEIGHT / height;
+            height = MAX_HEIGHT;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx?.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.7));
+      };
+      img.onerror = reject;
+    };
+    reader.onerror = reject;
+  });
+};
+
 export default function InputClient({ session }: { session: Session }) {
   const [inputMessage, setInputMessage] = useState("");
+  const [isListening, setIsListening] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [showTasksModal, setShowTasksModal] = useState(false);
   const [showAIHistoryModal, setShowAIHistoryModal] = useState(false);
@@ -76,68 +117,193 @@ export default function InputClient({ session }: { session: Session }) {
   const [calendarIconViewType, setCalendarIconViewType] = useState<
     "year" | "month" | "week" | "day"
   >("month");
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isScheduling, setIsScheduling] = useState(false);
+  const [scheduleStatus, setScheduleStatus] = useState<{
+    type: "success" | "error" | null;
+    message: string;
+  }>({ type: null, message: "" });
 
   const { submit, object, isLoading, error, stop } = useObject({
     api: "/api/event-data",
     schema: eventSchema,
   });
 
-  // Mock tasks data
-  // TODO: Backend - Need API endpoint to fetch and manage tasks
-  const [tasks, setTasks] = useState([
-    {
-      id: 1,
-      title: "Tech Networking Night",
-      timestamp: "just now",
-      completed: false,
-    },
-    {
-      id: 2,
-      title: "Proposal Submission - dev{thon}",
-      timestamp: "5 hours ago",
-      completed: false,
-    },
-  ]);
+  // Tasks state
+  const [tasks, setTasks] = useState<Array<{
+    id: string;
+    title: string;
+    completed: boolean;
+    createdAt: Date;
+  }>>([]);
 
-  // Mock AI History data
-  // TODO: Backend - Need API endpoint to fetch AI conversation history
-  const [aiHistory, setAIHistory] = useState([
-    {
-      id: 1,
-      query: "Create event for team meeting tomorrow at 2pm",
-      response:
-        "I've added 'Team Meeting' to your calendarIcon for tomorrow at 2:00 PM.",
-      timestamp: "2 hours ago",
-      type: "calendarIcon" as const,
-    },
-    {
-      id: 2,
-      query: "Analyze the uploaded conference flyer",
-      response:
-        "I've extracted the event details: Tech Conference 2026, March 15-17, San Francisco.",
-      timestamp: "1 day ago",
-      type: "image" as const,
-    },
-    {
-      id: 3,
-      query: "Remind me about the dentist appointment",
-      response: "Reminder set for Dentist Appointment on Friday at 10:00 AM.",
-      timestamp: "3 days ago",
-      type: "reminder" as const,
-    },
-  ]);
+  // AI History state
+  const [aiHistory, setAIHistory] = useState<Array<{
+    id: string;
+    query: string;
+    response: string;
+    type: string;
+    createdAt: Date;
+  }>>([]);
+
+  // Fetch tasks on mount
+  useEffect(() => {
+    const fetchTasks = async () => {
+      try {
+        const response = await fetch("/api/tasks");
+        const data = await response.json();
+
+        if (data.success && data.tasks && data.tasks.length > 0) {
+          setTasks(data.tasks);
+        } else {
+          // Show mock data if no tasks from database
+          setTasks([
+            {
+              id: "mock-1",
+              title: "Setup Database (Run: npx prisma db push)",
+              completed: false,
+              createdAt: new Date(),
+            },
+            {
+              id: "mock-2",
+              title: "Schedule an event to see it here automatically",
+              completed: false,
+              createdAt: new Date(),
+            },
+          ]);
+        }
+      } catch (error) {
+        console.error("Error fetching tasks:", error);
+        // Show mock data on error
+        setTasks([
+          {
+            id: "mock-1",
+            title: "Setup Database (Run: npx prisma db push)",
+            completed: false,
+            createdAt: new Date(),
+          },
+        ]);
+      }
+    };
+
+    fetchTasks();
+  }, []);
+
+  // Fetch AI history on mount
+  useEffect(() => {
+    const fetchAIHistory = async () => {
+      try {
+        const response = await fetch("/api/ai-history");
+        const data = await response.json();
+
+        if (data.success && data.history && data.history.length > 0) {
+          setAIHistory(data.history);
+        } else {
+          // Show mock data if no history from database
+          setAIHistory([
+            {
+              id: "mock-1",
+              query: "Setup required: Run npx prisma db push and npx prisma generate",
+              response: "Once database is set up, your AI conversation history will appear here automatically!",
+              type: "general",
+              createdAt: new Date(),
+            },
+            {
+              id: "mock-2",
+              query: "Example: Schedule event for team meeting tomorrow at 2pm",
+              response: "I've added 'Team Meeting' to your calendar for tomorrow at 2:00 PM.",
+              type: "calendar",
+              createdAt: new Date(),
+            },
+          ]);
+        }
+      } catch (error) {
+        console.error("Error fetching AI history:", error);
+        // Show mock data on error
+        setAIHistory([
+          {
+            id: "mock-1",
+            query: "Setup required: Run database commands",
+            response: "AI history will appear here once database is configured.",
+            type: "general",
+            createdAt: new Date(),
+          },
+        ]);
+      }
+    };
+
+    fetchAIHistory();
+  }, []);
+
 
   // CalendarIcon state
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
+  const [calendarEvents, setCalendarEvents] = useState<Array<{
+    id: string;
+    title: string;
+    start: string;
+    end: string;
+    location: string;
+    description: string;
+    color: string;
+  }>>([]);
 
   // Calculate calendarIcon days
   const calendarIconDays = useMemo(
     () => getCalendarIconDays(currentYear, currentMonth),
     [currentYear, currentMonth],
   );
+
+  // Fetch calendar events on mount
+  useEffect(() => {
+    const fetchCalendarEvents = async () => {
+      try {
+        const response = await fetch("/api/get-events");
+        const data = await response.json();
+
+        if (data.success && data.events) {
+          setCalendarEvents(data.events);
+        }
+      } catch (error) {
+        console.error("Error fetching calendar events:", error);
+      }
+    };
+
+    fetchCalendarEvents();
+  }, []);
+
+  // Helper function to check if a date has events
+  const getEventsForDate = (day: number) => {
+    if (!day) return [];
+
+    const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+    return calendarEvents.filter((event) => {
+      const eventDate = event.start.split("T")[0];
+      return eventDate === dateStr;
+    });
+  };
+
+  // Helper function to get events for a specific date and hour
+  const getEventsForHour = (dateStr: string, hour: number) => {
+    return calendarEvents.filter((event) => {
+      const eventDate = event.start.split("T")[0];
+      const eventTime = event.start.split("T")[1];
+      if (!eventTime) return false;
+
+      const eventHour = parseInt(eventTime.split(":")[0], 10);
+      return eventDate === dateStr && eventHour === hour;
+    });
+  };
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [object]);
 
   // Navigate to previous month
   const previousMonth = () => {
@@ -184,10 +350,14 @@ export default function InputClient({ session }: { session: Session }) {
     e.stopPropagation();
     setDragActive(false);
 
-    // TODO: Backend - Need API endpoint to handle file uploads
-    // Process the dropped files here
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      console.log("Files dropped:", e.dataTransfer.files);
+      const file = e.dataTransfer.files[0];
+      if (file.type.startsWith("image/")) {
+        setSelectedFile(file);
+      } else {
+        // Optional: Error handling for non-image files
+        console.error("Please upload an image file");
+      }
     }
   };
 
@@ -196,19 +366,128 @@ export default function InputClient({ session }: { session: Session }) {
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // TODO: Backend - Need API endpoint to handle file uploads
     if (e.target.files && e.target.files[0]) {
-      console.log("File selected:", e.target.files[0]);
+      setSelectedFile(e.target.files[0]);
     }
   };
 
-  const handleSubmit = () => {
-    // TODO: Backend - Need API endpoint to process user input
-    if (inputMessage.trim()) {
-      console.log("Submitting message:", inputMessage);
-      submit({ data: inputMessage as string });
-      setInputMessage("");
-      console.log(object);
+  const removeFile = () => {
+    setSelectedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
+  const handleSubmit = async () => {
+    if ((!inputMessage.trim() && !selectedFile) || isLoading) return;
+
+    let base64Image = null;
+    if (selectedFile) {
+      try {
+        base64Image = await compressImage(selectedFile);
+      } catch (error) {
+        console.error("Error compressing image:", error);
+        return;
+      }
+    }
+
+    console.log("Submitting message:", inputMessage, "Image:", !!base64Image);
+
+    submit({
+      data: inputMessage,
+      image: base64Image
+    });
+
+    setInputMessage("");
+    setSelectedFile(null);
+  };
+
+  const handleVoiceInput = () => {
+    if ("webkitSpeechRecognition" in window || "SpeechRecognition" in window) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+
+      recognition.onstart = () => setIsListening(true);
+      recognition.onend = () => setIsListening(false);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      recognition.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        setInputMessage((prev) => prev + (prev ? " " : "") + transcript);
+      };
+
+      recognition.start();
+    } else {
+      alert("Speech recognition is not supported in this browser.");
+    }
+  };
+
+  const handleLinkInput = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text.startsWith("http")) {
+        setInputMessage((prev) => prev + (prev ? " " : "") + text);
+      } else {
+        const url = prompt("Enter a URL:");
+        if (url) setInputMessage((prev) => prev + (prev ? " " : "") + url);
+      }
+    } catch {
+      const url = prompt("Enter a URL:");
+      if (url) setInputMessage((prev) => prev + (prev ? " " : "") + url);
+    }
+  };
+
+  const handleScheduleEvent = async () => {
+    if (!object?.event) return;
+
+    setIsScheduling(true);
+    setScheduleStatus({ type: null, message: "" });
+
+    try {
+      const response = await fetch("/api/schedule-event", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          event: object.event,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || "Failed to schedule event");
+      }
+
+      // Open Google Calendar link in new tab
+      if (data.calendarLink) {
+        window.open(data.calendarLink, "_blank");
+      }
+
+      setScheduleStatus({
+        type: "success",
+        message: "Opening Google Calendar... Click 'Save' to add the event! 🎉",
+      });
+
+      // Auto-hide success message after 5 seconds
+      setTimeout(() => {
+        setScheduleStatus({ type: null, message: "" });
+      }, 5000);
+    } catch (error) {
+      console.error("Error scheduling event:", error);
+      setScheduleStatus({
+        type: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Failed to schedule event. Please try again.",
+      });
+    } finally {
+      setIsScheduling(false);
     }
   };
 
@@ -296,18 +575,32 @@ export default function InputClient({ session }: { session: Session }) {
                   {/* CalendarIcon Days */}
                   {calendarIconDays.map((day, index) => {
                     const todayHighlight = isToday(day);
+                    const dayEvents = day ? getEventsForDate(day) : [];
+                    const hasEvents = dayEvents.length > 0;
 
                     return (
                       <div
                         key={index}
                         className={`
-                                                    aspect-square flex items-center justify-center text-[10px] rounded cursor-pointer transition-all
+                                                    aspect-square flex flex-col items-center justify-center text-[10px] rounded cursor-pointer transition-all relative
                                                     ${!day ? "invisible" : ""}
                                                     ${todayHighlight ? "bg-blue-500 text-white font-semibold" : ""}
                                                     ${day && !todayHighlight ? "text-white/70 hover:bg-white/10" : ""}
                                                 `}
+                        title={hasEvents ? `${dayEvents.length} event(s)` : ""}
                       >
                         {day}
+                        {hasEvents && (
+                          <div className="absolute bottom-0.5 flex gap-0.5">
+                            {dayEvents.slice(0, 3).map((_, i) => (
+                              <div
+                                key={i}
+                                className={`w-1 h-1 rounded-full ${todayHighlight ? "bg-white" : "bg-blue-400"
+                                  }`}
+                              />
+                            ))}
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -392,41 +685,37 @@ export default function InputClient({ session }: { session: Session }) {
                 <div className="flex gap-1 md:gap-2 bg-white/5 md:bg-black/40 p-1 rounded-lg overflow-x-auto">
                   <button
                     onClick={() => setCalendarIconViewType("day")}
-                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${
-                      calendarIconViewType === "day"
-                        ? "bg-blue-500 text-white"
-                        : "text-white/60 hover:text-white"
-                    }`}
+                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === "day"
+                      ? "bg-blue-500 text-white"
+                      : "text-white/60 hover:text-white"
+                      }`}
                   >
                     Day
                   </button>
                   <button
                     onClick={() => setCalendarIconViewType("week")}
-                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${
-                      calendarIconViewType === "week"
-                        ? "bg-blue-500 text-white"
-                        : "text-white/60 hover:text-white"
-                    }`}
+                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === "week"
+                      ? "bg-blue-500 text-white"
+                      : "text-white/60 hover:text-white"
+                      }`}
                   >
                     Week
                   </button>
                   <button
                     onClick={() => setCalendarIconViewType("month")}
-                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${
-                      calendarIconViewType === "month"
-                        ? "bg-blue-500 text-white"
-                        : "text-white/60 hover:text-white"
-                    }`}
+                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === "month"
+                      ? "bg-blue-500 text-white"
+                      : "text-white/60 hover:text-white"
+                      }`}
                   >
                     Month
                   </button>
                   <button
                     onClick={() => setCalendarIconViewType("year")}
-                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${
-                      calendarIconViewType === "year"
-                        ? "bg-blue-500 text-white"
-                        : "text-white/60 hover:text-white"
-                    }`}
+                    className={`px-3 md:px-4 py-2 text-xs md:text-sm font-medium rounded transition-all whitespace-nowrap ${calendarIconViewType === "year"
+                      ? "bg-blue-500 text-white"
+                      : "text-white/60 hover:text-white"
+                      }`}
                   >
                     Year
                   </button>
@@ -460,23 +749,38 @@ export default function InputClient({ session }: { session: Session }) {
                       </div>
                     </div>
                     <div className="flex-1 overflow-y-auto">
-                      {Array.from({ length: 24 }).map((_, hour) => (
-                        <div
-                          key={hour}
-                          className="grid grid-cols-12 border-b border-white/5 hover:bg-white/5 transition-colors"
-                        >
-                          <div className="col-span-3 md:col-span-2 p-2 md:p-4 text-white/40 text-xs md:text-sm text-right pr-4 md:pr-6">
-                            {String(hour).padStart(2, "0")}:00
+                      {Array.from({ length: 24 }).map((_, hour) => {
+                        // Get current day's date string
+                        const todayStr = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+                        const hourEvents = getEventsForHour(todayStr, hour);
+
+                        return (
+                          <div
+                            key={hour}
+                            className="grid grid-cols-12 border-b border-white/5 hover:bg-white/5 transition-colors"
+                          >
+                            <div className="col-span-3 md:col-span-2 p-2 md:p-4 text-white/40 text-xs md:text-sm text-right pr-4 md:pr-6">
+                              {String(hour).padStart(2, "0")}:00
+                            </div>
+                            <div className="col-span-9 md:col-span-10 p-2 md:p-4 border-l border-white/5 min-h-16 md:min-h-20 space-y-1">
+                              {hourEvents.map((event, i) => (
+                                <div
+                                  key={i}
+                                  className="bg-blue-500 text-white p-2 md:p-3 rounded-lg font-medium text-xs md:text-base"
+                                  title={`${event.location}\n${event.description}`}
+                                >
+                                  <div className="font-semibold">{event.title}</div>
+                                  {event.location && (
+                                    <div className="text-xs opacity-80 mt-1">
+                                      📍 {event.location}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
                           </div>
-                          <div className="col-span-9 md:col-span-10 p-2 md:p-4 border-l border-white/5 min-h-16 md:min-h-20">
-                            {hour === 18 && (
-                              <div className="bg-yellow-500 text-black p-2 md:p-4 rounded-lg font-medium text-xs md:text-base">
-                                18:00 Tech Networking Night
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -588,18 +892,42 @@ export default function InputClient({ session }: { session: Session }) {
                       )}
                     </div>
                     <div className="grid grid-cols-7 gap-2 md:gap-6 flex-1">
-                      {calendarIconDays.map((day, index) => (
-                        <div
-                          key={index}
-                          className={`
-                                                        aspect-square flex items-center justify-center text-sm md:text-xl rounded-lg md:rounded-xl cursor-pointer transition-all
+                      {calendarIconDays.map((day, index) => {
+                        const dayEvents = day ? getEventsForDate(day) : [];
+                        const hasEvents = dayEvents.length > 0;
+
+                        return (
+                          <div
+                            key={index}
+                            className={`
+                                                        relative aspect-square flex flex-col items-center justify-start p-1 md:p-2 text-sm md:text-xl rounded-lg md:rounded-xl cursor-pointer transition-all
                                                         ${!day ? "invisible" : ""}
                                                         ${isToday(day) ? "bg-blue-500 text-white font-bold ring-2 md:ring-4 ring-blue-400" : "text-white/80 hover:bg-white/10"}
                                                     `}
-                        >
-                          {day}
-                        </div>
-                      ))}
+                            title={hasEvents ? dayEvents.map(e => e.title).join(", ") : ""}
+                          >
+                            <span className="font-semibold">{day}</span>
+                            {hasEvents && (
+                              <div className="mt-1 w-full space-y-0.5 overflow-hidden">
+                                {dayEvents.slice(0, 3).map((event, i) => (
+                                  <div
+                                    key={i}
+                                    className={`text-[8px] md:text-xs truncate px-1 py-0.5 rounded ${isToday(day) ? "bg-white/20 text-white" : "bg-blue-500/80 text-white"
+                                      }`}
+                                  >
+                                    {event.title}
+                                  </div>
+                                ))}
+                                {dayEvents.length > 3 && (
+                                  <div className="text-[8px] md:text-xs text-white/60">
+                                    +{dayEvents.length - 3} more
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -668,10 +996,11 @@ export default function InputClient({ session }: { session: Session }) {
 
         {/* Main Content Area - Always visible */}
         <div
-          className={`flex-1 flex flex-col overflow-hidden ${showCalendarIconView ? "hidden md:flex" : "flex"}`}
+          className={`flex-1 flex flex-col overflow-hidden min-h-0 ${showCalendarIconView ? "hidden md:flex" : "flex"}`}
         >
           {/* Scrollable Content */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 md:px-6 md:py-4">
+          {/* Fixed Top Content (Mobile Buttons & Input) */}
+          <div className="shrink-0 px-4 pt-4 md:px-6 md:pt-4">
             <div className="max-w-3xl mx-auto">
               {/* Mobile Calendar View, Tasks, & AI History Buttons */}
               <div className="md:hidden mb-4 grid grid-cols-3 gap-2">
@@ -709,11 +1038,19 @@ export default function InputClient({ session }: { session: Session }) {
                 </div>
                 <input
                   type="text"
+                  value={inputMessage}
+                  onChange={(e) => setInputMessage(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
                   placeholder="Paste a Flyer, speak and event or type a message"
                   className="w-full bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl pl-10 pr-4 py-3 text-white placeholder-white/40 text-sm focus:outline-none focus:border-white/30 transition-all"
                 />
               </div>
+            </div>
+          </div>
 
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto px-4 pb-4 md:px-6 md:pb-4">
+            <div className="max-w-3xl mx-auto min-h-full flex flex-col">
               {/* File Upload Area */}
               {object ? (
                 <>
@@ -728,25 +1065,25 @@ export default function InputClient({ session }: { session: Session }) {
                       {object.event?.name && (
                         <div className="event-row">
                           <span className="event-title">Name</span>{" "}
-                          <span>{object.event.name}</span>
+                          <span className="break-words whitespace-pre-wrap">{object.event.name}</span>
                         </div>
                       )}
                       {object.event?.date && (
                         <div className="event-row">
                           <span className="event-title">Date</span>{" "}
-                          <span>{object.event.date}</span>
+                          <span className="break-words whitespace-pre-wrap">{object.event.date}</span>
                         </div>
                       )}
                       {object.event?.time && (
                         <div className="event-row">
                           <span className="event-title">Time</span>{" "}
-                          <span>{object.event.time}</span>
+                          <span className="break-words whitespace-pre-wrap">{object.event.time}</span>
                         </div>
                       )}
                       {object.event?.location && (
                         <div className="event-row">
                           <span className="event-title">Location</span>{" "}
-                          <span>{object.event.location}</span>
+                          <span className="break-words whitespace-pre-wrap">{object.event.location}</span>
                         </div>
                       )}
                       {object.event?.additional_info && (
@@ -754,11 +1091,11 @@ export default function InputClient({ session }: { session: Session }) {
                           <span className="event-title">
                             Additional Info
                           </span>{" "}
-                          <div className="border-white/20 rounded-lg border-[1.75] p-6 pl-10">
+                          <div className="border-white/20 rounded-lg border-[1.75] p-6 pl-10 w-full overflow-hidden">
                             <ol className="list-disc space-y-3">
                               {object.event.additional_info.map(
                                 (info, index) => (
-                                  <li key={index} className="text-white/70">
+                                  <li key={index} className="text-white/70 break-words whitespace-pre-wrap">
                                     {info}
                                   </li>
                                 ),
@@ -767,6 +1104,44 @@ export default function InputClient({ session }: { session: Session }) {
                           </div>
                         </div>
                       )}
+
+                      {/* Confirm & Schedule Button */}
+                      <div className="mt-6 space-y-3">
+                        <button
+                          onClick={handleScheduleEvent}
+                          disabled={isScheduling || scheduleStatus.type === "success"}
+                          className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white font-semibold text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {isScheduling ? (
+                            <>
+                              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                              <span>Scheduling...</span>
+                            </>
+                          ) : scheduleStatus.type === "success" ? (
+                            <>
+                              <CheckSquareIcon size={20} weight="bold" />
+                              <span>Scheduled!</span>
+                            </>
+                          ) : (
+                            <>
+                              <CalendarIcon size={20} weight="bold" />
+                              <span>Confirm & Schedule to Calendar</span>
+                            </>
+                          )}
+                        </button>
+
+                        {/* Status Messages */}
+                        {scheduleStatus.type && (
+                          <div
+                            className={`px-4 py-3 rounded-lg border ${scheduleStatus.type === "success"
+                              ? "bg-green-500/10 border-green-500/30 text-green-300"
+                              : "bg-red-500/10 border-red-500/30 text-red-300"
+                              }`}
+                          >
+                            <p className="text-sm">{scheduleStatus.message}</p>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
                 </>
@@ -775,7 +1150,7 @@ export default function InputClient({ session }: { session: Session }) {
                   className={`
                                     relative rounded-2xl border-2 border-dashed transition-all
                                     ${dragActive ? "border-blue-400 bg-blue-500/10" : "border-white/20 bg-white/5"}
-                                    backdrop-blur-sm py-6 px-4 md:py-8 md:px-6
+                                    backdrop-blur-sm py-6 px-4 md:py-8 md:px-6 flex-1 flex flex-col items-center justify-center
                                 `}
                   onDragEnter={handleDrag}
                   onDragLeave={handleDrag}
@@ -812,6 +1187,7 @@ export default function InputClient({ session }: { session: Session }) {
                   </div>
                 </div>
               )}
+              <div ref={scrollRef} />
             </div>
           </div>
 
@@ -829,15 +1205,44 @@ export default function InputClient({ session }: { session: Session }) {
                     className="flex-1 bg-transparent text-white placeholder-white/40 text-sm focus:outline-none"
                   />
 
+                  {/* Selected File Preview */}
+                  {selectedFile && (
+                    <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg">
+                      <ImageIcon size={16} className="text-blue-300" />
+                      <span className="text-xs text-white/90 max-w-[100px] truncate">
+                        {selectedFile.name}
+                      </span>
+                      <button
+                        onClick={removeFile}
+                        className="text-white/60 hover:text-white transition-colors"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Action Icons */}
                   {/* Action Icons */}
                   <div className="flex items-center gap-2">
-                    <button className="text-white/40 hover:text-white transition-colors">
+                    <button
+                      onClick={handleLinkInput}
+                      className="text-white/40 hover:text-white transition-colors"
+                      title="Paste Link"
+                    >
                       <LinkIcon size={20} />
                     </button>
-                    <button className="text-white/40 hover:text-white transition-colors">
+                    <button
+                      onClick={handleVoiceInput}
+                      className={`transition-colors ${isListening ? "text-red-500 animate-pulse" : "text-white/40 hover:text-white"}`}
+                      title="Voice Input"
+                    >
                       <MicrophoneIcon size={20} />
                     </button>
-                    <button className="text-white/40 hover:text-white transition-colors">
+                    <button
+                      onClick={handleFileSelect}
+                      className="text-white/40 hover:text-white transition-colors"
+                      title="Upload Image"
+                    >
                       <ImageIcon size={20} />
                     </button>
                     <button className="text-white/40 hover:text-white transition-colors">
@@ -927,7 +1332,7 @@ export default function InputClient({ session }: { session: Session }) {
                     </h3>
                     <div className="flex items-center gap-1.5 text-white/50 text-xs">
                       <ClockIcon size={12} weight="bold" />
-                      <span>{task.timestamp}</span>
+                      <span>{new Date(task.createdAt).toLocaleString()}</span>
                     </div>
                   </div>
 
@@ -1009,7 +1414,7 @@ export default function InputClient({ session }: { session: Session }) {
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-1.5 text-white/50 text-xs">
                       <ClockIcon size={12} weight="bold" />
-                      <span>{item.timestamp}</span>
+                      <span>{new Date(item.createdAt).toLocaleString()}</span>
                     </div>
                     <button
                       className="p-1.5 text-red-400/60 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"

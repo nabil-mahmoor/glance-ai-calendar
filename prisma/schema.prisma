@@ -70,3 +70,47 @@ model Verification {
   @@index([identifier])
   @@map("verification")
 }
+
+model Event {
+  id              String   @id @default(cuid())
+  userId          String
+  title           String
+  startDate       String   // YYYY-MM-DD format
+  startTime       String   // HH:MM:SS format
+  endDate         String?  // Optional, defaults to same as startDate
+  endTime         String?  // Optional, calculates 1 hour after start
+  location        String?
+  description     String?
+  googleCalendarLink String? // The link we generated for Google Calendar
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([userId])
+  @@index([startDate])
+  @@map("event")
+}
+
+model Task {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@map("task")
+}
+
+model AIHistory {
+  id          String   @id @default(cuid())
+  userId      String
+  query       String
+  response    String
+  type        String   // "calendar", "image", "reminder", "general"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+  @@map("ai_history")
+}

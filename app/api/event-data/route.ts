@@ -4,14 +4,27 @@ import { eventSchema } from "./schema";
 
 export async function POST(req: Request) {
   try {
-    const { data } = await req.json();
+    const { data, image } = await req.json();
+
+    const modelName = image ? "pixtral-12b-2409" : "mistral-medium-2508";
 
     const result = streamText({
-      model: mistral("mistral-medium-2508"),
+      model: mistral(modelName),
       output: Output.object({
         schema: eventSchema,
       }),
-      prompt: `Today is ${new Date().toLocaleDateString()}. Extract details from this text: ${data}`,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: `Today is ${new Date().toLocaleDateString()}. Extract details from this text: ${data || "Please analyze the attached image."}`,
+            },
+            ...(image ? [{ type: "image" as const, image }] : []),
+          ],
+        },
+      ],
     });
 
     return result.toTextStreamResponse();
