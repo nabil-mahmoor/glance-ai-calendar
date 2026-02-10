@@ -29,7 +29,7 @@ export default function HomeClient({ session }: { session: Session | null }) {
       {/* background images */}
       <div className="fixed inset-0 z-0 pointer-events-none opacity-20 mix-blend-screen overflow-hidden">
         {/* img rotation */}
-        <div className="absolute inset-[-20%] rotate-[-12deg]">
+        <div className="absolute inset-[-20%] -rotate-12">
           <Image
             src="/calendar.png"
             alt="background"
@@ -41,7 +41,7 @@ export default function HomeClient({ session }: { session: Session | null }) {
           />
         </div>
 
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0a0c10]/80 to-[#0a0c10]/90" />
+        <div className="absolute inset-0 bg-linear-to-b from-transparent via-[#0a0c10]/80 to-[#0a0c10]/90" />
       </div>
 
       {/* Main Content Container */}

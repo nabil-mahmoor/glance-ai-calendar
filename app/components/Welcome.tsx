@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react"; // Arrows
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react"; // Arrows
 import Image from "next/image";
 
 const words = [
@@ -74,7 +74,7 @@ export default function Welcome({ session }: { session: Session | null }) {
       {/* background images */}
       <div className="fixed inset-0 z-0 pointer-events-none opacity-25 mix-blend-screen overflow-hidden">
         {/* img rotation */}
-        <div className="absolute inset-[-20%] rotate-[-12deg]">
+        <div className="absolute inset-[-20%] -rotate-12">
           <Image
             src="/calendar.png"
             alt="background"
@@ -96,7 +96,7 @@ export default function Welcome({ session }: { session: Session | null }) {
           priority
         />
 
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#0a0c10]/80 to-[#0a0c10]/90" />
+        <div className="absolute inset-0 bg-linear-to-b from-transparent via-[#0a0c10]/80 to-[#0a0c10]/90" />
       </div>
 
       {/* Side Arrows */}
@@ -104,13 +104,13 @@ export default function Welcome({ session }: { session: Session | null }) {
         onClick={prevStep}
         className="hidden sm:block absolute left-4 md:left-8 z-20 p-2 hover:bg-white/10 rounded-full transition top-2/6 -translate-y-1/2"
       >
-        <CaretLeft size={32} weight="bold" />
+        <CaretLeftIcon size={32} weight="bold" />
       </button>
       <button
         onClick={nextStep}
         className="hidden sm:block absolute right-4 md:right-8 z-20 p-2 hover:bg-white/10 rounded-full transition top-2/6 -translate-y-1/2"
       >
-        <CaretRight size={32} weight="bold" />
+        <CaretRightIcon size={32} weight="bold" />
       </button>
 
       {/* Main Content */}
