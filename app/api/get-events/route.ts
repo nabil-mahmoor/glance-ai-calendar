@@ -40,6 +40,7 @@ export async function GET(req: Request) {
                 location: event.location || "",
                 description: event.description || "",
                 color: "default",
+                googleCalendarLink: event.googleCalendarLink || "",
             };
         });
 

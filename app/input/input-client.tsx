@@ -27,11 +27,38 @@ import { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import { eventSchema } from "../api/event-data/schema";
 
 const categories = [
-  { name: "Personal", color: "bg-red-500" },
-  { name: "Social", color: "bg-pink-500" },
-  { name: "Work", color: "bg-green-500" },
-  { name: "Pending...", color: "bg-gray-500" },
+  {
+    name: "Personal",
+    color: "bg-red-500",
+    keywords:
+      /doctor|gym|personal|dentist|appointment|errand|home|yoga|shopping|family|vacation|health/i,
+  },
+  {
+    name: "Social",
+    color: "bg-pink-500",
+    keywords:
+      /party|dinner|meetup|social|birthday|celebration|lunch|hangout|drinks|friend|concert|event/i,
+  },
+  {
+    name: "Work",
+    color: "bg-green-500",
+    keywords:
+      /meeting|work|standup|review|presentation|deadline|sprint|project|office|client|team|conference|call/i,
+  },
+  { name: "Other", color: "bg-gray-500", keywords: null },
 ];
+
+// Shared event type
+type CalendarEvent = {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  location: string;
+  description: string;
+  color: string;
+  googleCalendarLink?: string;
+};
 
 // Helper function to get calendarIcon days for a given month/year
 function getCalendarIconDays(year: number, month: number) {
@@ -129,30 +156,15 @@ export default function InputClient(_props: { session: Session }) {
   }>({ type: null, message: "" });
 
   // Event popup state — shows ALL events for a clicked date
-  const [selectedDateEvents, setSelectedDateEvents] = useState<
-    Array<{
-      id: string;
-      title: string;
-      start: string;
-      end: string;
-      location: string;
-      description: string;
-      color: string;
-    }>
-  >([]);
+  const [selectedDateEvents, setSelectedDateEvents] = useState<CalendarEvent[]>(
+    [],
+  );
   const [selectedDateLabel, setSelectedDateLabel] = useState("");
   const [showDateEventsModal, setShowDateEventsModal] = useState(false);
 
   // Single-event detail drill-down from the date popup
-  const [selectedEventDetail, setSelectedEventDetail] = useState<{
-    id: string;
-    title: string;
-    start: string;
-    end: string;
-    location: string;
-    description: string;
-    color: string;
-  } | null>(null);
+  const [selectedEventDetail, setSelectedEventDetail] =
+    useState<CalendarEvent | null>(null);
 
   // Loading states for delete / edit
   const [isDeletingEvent, setIsDeletingEvent] = useState<string | null>(null);
@@ -264,17 +276,24 @@ export default function InputClient(_props: { session: Session }) {
   const today = new Date();
   const [currentMonth, setCurrentMonth] = useState(today.getMonth());
   const [currentYear, setCurrentYear] = useState(today.getFullYear());
-  const [calendarEvents, setCalendarEvents] = useState<
-    Array<{
-      id: string;
-      title: string;
-      start: string;
-      end: string;
-      location: string;
-      description: string;
-      color: string;
-    }>
-  >([]);
+  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+
+  // Category filter state
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  // Reopened AI history conversation
+  const [reopenedHistory, setReopenedHistory] = useState<{
+    id: string;
+    query: string;
+    response: string;
+    type: string;
+  } | null>(null);
+
+  // Toast notification
+  const [toast, setToast] = useState<{
+    message: string;
+    type: "success" | "error" | "info";
+  } | null>(null);
 
   // Calculate calendarIcon days
   const calendarIconDays = useMemo(
@@ -312,13 +331,52 @@ export default function InputClient(_props: { session: Session }) {
     ]).finally(() => setIsDataLoading(false));
   }, [fetchTasks, fetchAIHistory, fetchCalendarEvents]);
 
+  // Category detection for events
+  const getCategoryForEvent = useCallback(
+    (event: { title: string; description: string }): string => {
+      const text = `${event.title} ${event.description}`.toLowerCase();
+      for (const cat of categories) {
+        if (cat.keywords && cat.keywords.test(text)) return cat.name;
+      }
+      return "Other";
+    },
+    [],
+  );
+
+  // Filtered events based on selected category
+  const filteredCalendarEvents = useMemo(() => {
+    if (!selectedCategory) return calendarEvents;
+    return calendarEvents.filter(
+      (event) => getCategoryForEvent(event) === selectedCategory,
+    );
+  }, [selectedCategory, calendarEvents, getCategoryForEvent]);
+
+  // Category event counts
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const cat of categories) {
+      counts[cat.name] = calendarEvents.filter(
+        (e) => getCategoryForEvent(e) === cat.name,
+      ).length;
+    }
+    return counts;
+  }, [calendarEvents, getCategoryForEvent]);
+
+  // Toast auto-dismiss
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => setToast(null), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
   // Helper function to check if a date has events
   const getEventsForDate = (day: number) => {
     if (!day) return [];
 
     const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 
-    return calendarEvents.filter((event) => {
+    return filteredCalendarEvents.filter((event) => {
       const eventDate = event.start.split("T")[0];
       return eventDate === dateStr;
     });
@@ -326,7 +384,7 @@ export default function InputClient(_props: { session: Session }) {
 
   // Helper function to get events for a specific date and hour
   const getEventsForHour = (dateStr: string, hour: number) => {
-    return calendarEvents.filter((event) => {
+    return filteredCalendarEvents.filter((event) => {
       const eventDate = event.start.split("T")[0];
       const eventTime = event.start.split("T")[1];
       if (!eventTime) return false;
@@ -600,12 +658,16 @@ export default function InputClient(_props: { session: Session }) {
           { ...data.task, createdAt: new Date(data.task.createdAt) },
           ...prev,
         ]);
+        setToast({ message: "Task created!", type: "success" });
       }
       setNewTaskTitle("");
       setShowNewTaskInput(false);
     } catch (err) {
       console.error("Error creating task:", err);
-      alert(err instanceof Error ? err.message : "Failed to create task");
+      setToast({
+        message: err instanceof Error ? err.message : "Failed to create task",
+        type: "error",
+      });
     } finally {
       setIsCreatingTask(false);
     }
@@ -634,6 +696,7 @@ export default function InputClient(_props: { session: Session }) {
       }
     } catch (err) {
       console.error("Error toggling task:", err);
+      setToast({ message: "Failed to update task", type: "error" });
     } finally {
       setIsTogglingTask(null);
     }
@@ -650,9 +713,13 @@ export default function InputClient(_props: { session: Session }) {
       if (!response.ok)
         throw new Error(data.message || "Failed to delete task");
       setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      setToast({ message: "Task deleted", type: "success" });
     } catch (err) {
       console.error("Error deleting task:", err);
-      alert(err instanceof Error ? err.message : "Failed to delete task");
+      setToast({
+        message: err instanceof Error ? err.message : "Failed to delete task",
+        type: "error",
+      });
     } finally {
       setIsDeletingTask(null);
     }
@@ -700,9 +767,29 @@ export default function InputClient(_props: { session: Session }) {
       if (!response.ok)
         throw new Error(data.message || "Failed to delete history");
       setAIHistory((prev) => prev.filter((h) => h.id !== historyId));
+      setToast({ message: "History entry deleted", type: "success" });
     } catch (err) {
       console.error("Error deleting AI history:", err);
+      setToast({ message: "Failed to delete history entry", type: "error" });
     }
+  };
+
+  // --- AI History reopen handler ---
+  const handleReopenHistory = (item: {
+    id: string;
+    query: string;
+    response: string;
+    type: string;
+  }) => {
+    setReopenedHistory(item);
+    setShowAIHistoryModal(false);
+  };
+
+  // --- Re-run a historical query ---
+  const handleRerunHistory = () => {
+    if (!reopenedHistory) return;
+    setInputMessage(reopenedHistory.query);
+    setReopenedHistory(null);
   };
 
   const handleClearAllAIHistory = async () => {
@@ -712,13 +799,15 @@ export default function InputClient(_props: { session: Session }) {
       if (!response.ok)
         throw new Error(data.message || "Failed to clear history");
       setAIHistory([]);
+      setToast({ message: "All history cleared", type: "success" });
     } catch (err) {
       console.error("Error clearing AI history:", err);
+      setToast({ message: "Failed to clear history", type: "error" });
     }
   };
 
   // Handle editing an event via AI - pre-fills the input with event context
-  const handleEditWithAI = (event: (typeof calendarEvents)[0]) => {
+  const handleEditWithAI = (event: CalendarEvent) => {
     const eventDate = event.start.split("T")[0];
     const eventTime = event.start.includes("T")
       ? event.start.split("T")[1]?.substring(0, 5)
@@ -774,21 +863,52 @@ export default function InputClient(_props: { session: Session }) {
         if (prev.length === 0) setShowDateEventsModal(false);
         return prev;
       });
+      setToast({
+        message:
+          "Event deleted from Glance. If saved to Google Calendar, remove it there too.",
+        type: "success",
+      });
     } catch (err) {
       console.error("Error deleting event:", err);
-      alert(err instanceof Error ? err.message : "Failed to delete event");
+      setToast({
+        message: err instanceof Error ? err.message : "Failed to delete event",
+        type: "error",
+      });
     } finally {
       setIsDeletingEvent(null);
     }
   };
 
   // Load event data into the AI input for editing (PUT update)
-  const handleEditEvent = (event: (typeof calendarEvents)[0]) => {
+  const handleEditEvent = (event: CalendarEvent) => {
     handleEditWithAI(event);
   };
 
   return (
-    <div className="relative w-full h-full bg-black flex flex-col overflow-y-auto overflow-x-hidden">
+    <div className="relative w-full h-screen bg-black flex flex-col overflow-hidden">
+      {/* Toast Notification */}
+      {toast && (
+        <div
+          className={`fixed top-4 right-4 z-70 px-5 py-3 rounded-xl border backdrop-blur-md shadow-2xl transition-all max-w-sm ${
+            toast.type === "success"
+              ? "bg-green-500/15 border-green-500/30 text-green-300"
+              : toast.type === "error"
+                ? "bg-red-500/15 border-red-500/30 text-red-300"
+                : "bg-blue-500/15 border-blue-500/30 text-blue-300"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <p className="text-sm font-medium flex-1">{toast.message}</p>
+            <button
+              onClick={() => setToast(null)}
+              className="text-white/50 hover:text-white transition-colors shrink-0"
+            >
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Background Glows - same as dashboard */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute top-[15%] right-[20%] w-150 h-150 bg-blue-600/15 blur-[150px] rounded-full" />
@@ -798,17 +918,58 @@ export default function InputClient(_props: { session: Session }) {
 
       {/* Main Content */}
       {isDataLoading ? (
-        <div className="relative z-10 flex-1 flex items-center justify-center">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-10 h-10 border-3 border-white/20 border-t-blue-500 rounded-full animate-spin" />
-            <p className="text-white/50 text-sm">Loading your data...</p>
+        <div className="relative z-10 flex-1 flex items-center justify-center p-4">
+          <div className="w-full max-w-3xl space-y-4">
+            {/* Animated header skeleton */}
+            <div className="flex items-center gap-4 mb-8">
+              <div className="w-12 h-12 bg-white/10 rounded-xl animate-pulse" />
+              <div className="flex-1 space-y-2">
+                <div className="h-6 bg-white/10 rounded-lg w-48 animate-pulse" />
+                <div className="h-4 bg-white/10 rounded-lg w-32 animate-pulse" />
+              </div>
+            </div>
+
+            {/* Card skeletons */}
+            {[1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 space-y-3 animate-pulse"
+                style={{ animationDelay: `${i * 100}ms` }}
+              >
+                <div className="h-5 bg-white/10 rounded-lg w-3/4" />
+                <div className="h-4 bg-white/10 rounded-lg w-full" />
+                <div className="h-4 bg-white/10 rounded-lg w-5/6" />
+              </div>
+            ))}
+
+            {/* Loading text */}
+            <div className="flex flex-col items-center gap-3 mt-8">
+              <div className="w-8 h-8 border-2 border-white/20 border-t-blue-500 rounded-full animate-spin" />
+              <p className="text-white/50 text-sm font-medium">
+                Loading your workspace...
+              </p>
+            </div>
           </div>
         </div>
       ) : (
-        <div className="relative z-10 flex-1 flex overflow-hidden min-h-0">
+        <div className="relative z-10 flex-1 flex overflow-y-auto no-scrollbar min-h-0 h-full mt-18">
           {/* Left Sidebar - Dynamic width based on calendarIcon view */}
           {!showCalendarIconView ? (
-            <div className="hidden md:block w-80 shrink-0 px-4 py-4 flex-col">
+            <div className="hidden md:flex w-85 lg:w-80 shrink-0 px-3 lg:px-4 py-2 flex-col overflow-y-auto no-scrollbar min-h-0">
+              {/* Sticky Footer: Calendar View Button */}
+              <div className="mb-3">
+                <button
+                  onClick={() => setShowCalendarIconView(true)}
+                  className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 transition-all text-blue-300 hover:text-blue-200 shadow-xl shadow-blue-500/5 group"
+                >
+                  <CalendarIcon
+                    size={16}
+                    weight="bold"
+                    className="group-hover:scale-110 transition-transform"
+                  />
+                  <span className="text-xs font-medium">Calendar View</span>
+                </button>
+              </div>
               {/* Tasks Section */}
               <div className="mb-3">
                 <button
@@ -842,10 +1003,10 @@ export default function InputClient(_props: { session: Session }) {
 
               {/* CalendarIcon */}
               <div className="mb-4">
-                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-3">
+                <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-3 lg:p-4">
                   {/* Month Header */}
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-white/70 text-[10px] font-medium">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-white/70 text-[11px] lg:text-xs font-medium">
                       {MONTH_NAMES[currentMonth]} {currentYear}
                     </span>
                     <div className="flex gap-1 items-center">
@@ -854,30 +1015,30 @@ export default function InputClient(_props: { session: Session }) {
                         className="text-blue-400/70 hover:text-blue-400 transition-colors mr-1"
                         title="Back to Today"
                       >
-                        <ArrowCounterClockwise size={11} weight="bold" />
+                        <ArrowCounterClockwise size={12} weight="bold" />
                       </button>
                       <button
                         onClick={previousMonth}
-                        className="text-white/50 hover:text-white transition-colors"
+                        className="text-white/50 hover:text-white transition-colors p-0.5"
                       >
-                        <CaretLeftIcon size={12} weight="bold" />
+                        <CaretLeftIcon size={13} weight="bold" />
                       </button>
                       <button
                         onClick={nextMonth}
-                        className="text-white/50 hover:text-white transition-colors"
+                        className="text-white/50 hover:text-white transition-colors p-0.5"
                       >
-                        <CaretRightIcon size={12} weight="bold" />
+                        <CaretRightIcon size={13} weight="bold" />
                       </button>
                     </div>
                   </div>
 
                   {/* CalendarIcon Grid */}
-                  <div className="grid grid-cols-7 gap-0.5">
+                  <div className="grid grid-cols-7 gap-0.5 lg:gap-1">
                     {/* Day Headers */}
                     {["SU", "MO", "TU", "WE", "TH", "FR", "SA"].map((day) => (
                       <div
                         key={day}
-                        className="text-center text-white/40 text-[8px] font-medium py-0.5"
+                        className="text-center text-white/40 text-[9px] lg:text-[10px] font-medium py-0.5"
                       >
                         {day}
                       </div>
@@ -893,7 +1054,7 @@ export default function InputClient(_props: { session: Session }) {
                         <div
                           key={index}
                           className={`
-                                                    aspect-square flex flex-col items-center justify-center text-[10px] rounded cursor-pointer transition-all relative
+                                                    aspect-square flex flex-col items-center justify-center text-[10px] lg:text-[11px] rounded-md cursor-pointer transition-all relative flex-1
                                                     ${!day ? "invisible" : ""}
                                                     ${todayHighlight ? "bg-blue-500 text-white font-semibold" : ""}
                                                     ${day && !todayHighlight ? "text-white/70 hover:bg-white/10" : ""}
@@ -907,7 +1068,7 @@ export default function InputClient(_props: { session: Session }) {
                         >
                           {day}
                           {hasEvents && (
-                            <div className="absolute bottom-0.5 flex gap-0.5">
+                            <div className="absolute bottom-0.5 lg:bottom-1 flex gap-0.5">
                               {dayEvents.slice(0, 3).map((_, i) => (
                                 <div
                                   key={i}
@@ -925,62 +1086,73 @@ export default function InputClient(_props: { session: Session }) {
                 </div>
               </div>
 
-              {/* Categories */}
-              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-3 mb-3">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5">
+              <div className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-2 mb-2">
+                <div className="flex items-center justify-between mb-1.5 px-0.5">
+                  <div className="flex items-center gap-1">
                     <DotsNineIcon
-                      size={14}
-                      className="text-white"
+                      size={12}
+                      className="text-white/80"
                       weight="bold"
                     />
-                    <span className="text-white text-xs font-semibold">
+                    <span className="text-white text-[10px] font-semibold uppercase tracking-wider">
                       Categories
                     </span>
                   </div>
-                  <button className="text-white/70 hover:text-white transition-colors">
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 16 16"
-                      fill="currentColor"
+                  {selectedCategory && (
+                    <button
+                      onClick={() => setSelectedCategory(null)}
+                      className="text-blue-400/70 hover:text-blue-400 text-[8px] font-medium transition-colors"
                     >
-                      <path
-                        d="M8 3V13M3 8H13"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </button>
+                      Show All
+                    </button>
+                  )}
                 </div>
 
-                <div className="space-y-1.5">
-                  {categories.map((category) => (
-                    <div
-                      key={category.name}
-                      className="flex items-center gap-1.5"
-                    >
-                      <div
-                        className={`w-1.5 h-1.5 rounded-full ${category.color}`}
-                      />
-                      <span className="text-white/70 text-[10px]">
-                        {category.name}
-                      </span>
-                    </div>
-                  ))}
+                <div className="grid grid-cols-1 gap-0.5">
+                  {categories.map((category) => {
+                    const count = categoryCounts[category.name] || 0;
+                    const isActive = selectedCategory === category.name;
+                    return (
+                      <button
+                        key={category.name}
+                        onClick={() =>
+                          setSelectedCategory(isActive ? null : category.name)
+                        }
+                        className={`w-full flex items-center gap-1.5 px-1.5 py-0.5 rounded-md transition-all text-left ${
+                          isActive
+                            ? "bg-white/10 ring-1 ring-white/10"
+                            : "hover:bg-white/5"
+                        }`}
+                      >
+                        <div
+                          className={`w-1.5 h-1.5 rounded-full shrink-0 ${category.color} ${
+                            isActive ? "ring-1 ring-white/30" : ""
+                          }`}
+                        />
+                        <span
+                          className={`text-[10px] flex-1 truncate ${
+                            isActive
+                              ? "text-white font-medium"
+                              : "text-white/60"
+                          }`}
+                        >
+                          {category.name}
+                        </span>
+                        {count > 0 && (
+                          <span
+                            className={`text-[8px] px-1 rounded-sm ${
+                              isActive
+                                ? "bg-white/20 text-white"
+                                : "bg-white/5 text-white/30"
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
-              </div>
-
-              {/* CalendarIcon View Button */}
-              <div>
-                <button
-                  onClick={() => setShowCalendarIconView(true)}
-                  className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/30 hover:bg-blue-500/20 transition-all text-blue-300 hover:text-blue-200"
-                >
-                  <CalendarIcon size={16} weight="bold" />
-                  <span className="text-xs font-medium">Calendar View</span>
-                </button>
               </div>
             </div>
           ) : (
@@ -998,6 +1170,18 @@ export default function InputClient(_props: { session: Session }) {
                     <h2 className="text-xl md:text-2xl font-bold text-white">
                       Calendar View
                     </h2>
+                    {selectedCategory && (
+                      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 text-xs md:text-sm font-medium">
+                        <span>{selectedCategory}</span>
+                        <button
+                          onClick={() => setSelectedCategory(null)}
+                          className="hover:text-blue-100 transition-colors"
+                          title="Clear filter"
+                        >
+                          <X size={14} weight="bold" />
+                        </button>
+                      </div>
+                    )}
                   </div>
                   <div className="flex gap-1 md:gap-2 bg-white/5 md:bg-black/40 p-1 rounded-lg overflow-x-auto">
                     <button
@@ -1071,18 +1255,18 @@ export default function InputClient(_props: { session: Session }) {
                       </button>
                       <button
                         onClick={goToToday}
-                        className="text-blue-400/70 hover:text-blue-400 transition-colors ml-2"
-                        title="Back to Today"
+                        className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                       >
-                        <ArrowCounterClockwise size={20} weight="bold" />
+                        <ArrowCounterClockwise size={14} weight="bold" />
+                        Today
                       </button>
                     </div>
-                    <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden flex-1 flex flex-col">
-                      <div className="grid grid-cols-12 border-b border-white/10 p-4 bg-white/5 shrink-0">
-                        <div className="col-span-3 md:col-span-2 text-white/40 text-xs md:text-sm font-semibold">
+                    <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl md:rounded-2xl overflow-hidden flex-1 flex flex-col">
+                      <div className="grid grid-cols-[60px_1fr] md:grid-cols-[80px_1fr] border-b border-white/10 p-3 md:p-4 bg-white/5 shrink-0">
+                        <div className="text-white/40 text-xs md:text-sm font-semibold">
                           Time
                         </div>
-                        <div className="col-span-9 md:col-span-10 text-white text-sm md:text-base font-semibold">
+                        <div className="text-white text-sm md:text-base font-semibold">
                           {dayViewDate.toLocaleDateString(undefined, {
                             day: "numeric",
                             month: "short",
@@ -1098,16 +1282,16 @@ export default function InputClient(_props: { session: Session }) {
                           return (
                             <div
                               key={hour}
-                              className="grid grid-cols-12 border-b border-white/5 hover:bg-white/5 transition-colors"
+                              className="grid grid-cols-[60px_1fr] md:grid-cols-[80px_1fr] border-b border-white/5 hover:bg-white/5 transition-colors"
                             >
-                              <div className="col-span-3 md:col-span-2 p-2 md:p-4 text-white/40 text-xs md:text-sm text-right pr-4 md:pr-6">
+                              <div className="p-2 md:p-4 text-white/40 text-[11px] md:text-sm text-right pr-3 md:pr-6">
                                 {String(hour).padStart(2, "0")}:00
                               </div>
-                              <div className="col-span-9 md:col-span-10 p-2 md:p-4 border-l border-white/5 min-h-16 md:min-h-20 space-y-1">
+                              <div className="p-2 md:p-4 border-l border-white/5 min-h-14 md:min-h-20 space-y-1">
                                 {hourEvents.map((event, i) => (
                                   <div
                                     key={i}
-                                    className="bg-blue-500 text-white p-2 md:p-3 rounded-lg font-medium text-xs md:text-base cursor-pointer hover:bg-blue-600 transition-colors"
+                                    className="bg-blue-500 text-white p-2 md:p-3 rounded-lg font-medium text-xs md:text-sm cursor-pointer hover:bg-blue-600 transition-colors touch-manipulation"
                                     onClick={() => {
                                       setSelectedDateEvents([event]);
                                       setSelectedDateLabel(
@@ -1176,73 +1360,80 @@ export default function InputClient(_props: { session: Session }) {
                           </button>
                           <button
                             onClick={goToToday}
-                            className="text-blue-400/70 hover:text-blue-400 transition-colors ml-2"
-                            title="Back to Today"
+                            className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                           >
-                            <ArrowCounterClockwise size={20} weight="bold" />
+                            <ArrowCounterClockwise size={14} weight="bold" />
+                            Today
                           </button>
                         </div>
-                        <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl overflow-hidden flex-1 flex flex-col overflow-x-auto">
-                          <div className="min-w-150">
-                            {/* Week Header */}
-                            <div className="grid grid-cols-8 border-b border-white/10 bg-white/5 shrink-0">
-                              <div className="p-4 text-white/40 text-sm font-semibold">
-                                Time
-                              </div>
-                              {weekDays.map((wd, i) => {
-                                const isCurrentDay =
-                                  wd.toDateString() === today.toDateString();
-                                return (
-                                  <div
-                                    key={i}
-                                    className={`p-4 text-center ${isCurrentDay ? "bg-blue-500/20" : ""}`}
-                                  >
-                                    <span
-                                      className={`text-sm font-semibold ${isCurrentDay ? "text-blue-300" : "text-white/80"}`}
-                                    >
-                                      {wd.getDate()}{" "}
-                                      {wd.toLocaleDateString(undefined, {
-                                        weekday: "short",
-                                      })}
-                                    </span>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                            {/* Time Slots */}
-                            <div className="flex-1 overflow-y-auto">
-                              {Array.from({ length: 24 }).map((_, hour) => (
-                                <div
-                                  key={hour}
-                                  className="grid grid-cols-8 border-b border-white/5 hover:bg-white/5 transition-colors"
-                                >
-                                  <div className="p-3 text-white/40 text-sm text-right pr-4">
-                                    {String(hour).padStart(2, "0")}:00
-                                  </div>
-                                  {weekDays.map((wd, day) => {
-                                    const dayStr = `${wd.getFullYear()}-${String(wd.getMonth() + 1).padStart(2, "0")}-${String(wd.getDate()).padStart(2, "0")}`;
-                                    const hourEvents = getEventsForHour(
-                                      dayStr,
-                                      hour,
-                                    );
-                                    return (
-                                      <div
-                                        key={day}
-                                        className="p-3 border-l border-white/5 min-h-16"
-                                      >
-                                        {hourEvents.map((ev, ei) => (
-                                          <div
-                                            key={ei}
-                                            className="bg-cyan-500 text-white text-xs p-1.5 rounded font-medium mb-1 truncate"
-                                          >
-                                            {ev.title}
-                                          </div>
-                                        ))}
-                                      </div>
-                                    );
-                                  })}
+                        <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl md:rounded-2xl overflow-hidden flex-1 flex flex-col">
+                          <div className="overflow-x-auto flex-1 flex flex-col">
+                            <div className="min-w-160 lg:min-w-0 flex flex-col flex-1">
+                              {/* Week Header */}
+                              <div className="grid grid-cols-[60px_repeat(7,1fr)] border-b border-white/10 bg-white/5 shrink-0">
+                                <div className="p-2 md:p-4 text-white/40 text-xs md:text-sm font-semibold">
+                                  Time
                                 </div>
-                              ))}
+                                {weekDays.map((wd, i) => {
+                                  const isCurrentDay =
+                                    wd.toDateString() === today.toDateString();
+                                  return (
+                                    <div
+                                      key={i}
+                                      className={`p-2 md:p-4 text-center border-l border-white/5 touch-manipulation ${isCurrentDay ? "bg-blue-500/20" : ""}`}
+                                    >
+                                      <div className="text-white/40 text-[10px] md:text-xs uppercase">
+                                        {wd.toLocaleDateString(undefined, {
+                                          weekday: "short",
+                                        })}
+                                      </div>
+                                      <div
+                                        className={`text-sm md:text-base font-semibold mt-0.5 md:mt-1 ${isCurrentDay ? "text-blue-300" : "text-white"}`}
+                                      >
+                                        {wd.getDate()}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                              {/* Time Slots */}
+                              <div className="flex-1 overflow-y-auto">
+                                {Array.from({ length: 24 }).map((_, hour) => (
+                                  <div
+                                    key={hour}
+                                    className="grid grid-cols-[60px_repeat(7,1fr)] border-b border-white/5 hover:bg-white/5 transition-colors"
+                                  >
+                                    <div className="p-2 md:p-3 text-white/40 text-[11px] md:text-sm text-right pr-3 md:pr-4">
+                                      {String(hour).padStart(2, "0")}:00
+                                    </div>
+                                    {weekDays.map((wd, day) => {
+                                      const dayStr = `${wd.getFullYear()}-${String(wd.getMonth() + 1).padStart(2, "0")}-${String(wd.getDate()).padStart(2, "0")}`;
+                                      const hourEvents = getEventsForHour(
+                                        dayStr,
+                                        hour,
+                                      );
+                                      return (
+                                        <div
+                                          key={day}
+                                          className="p-1 md:p-2 border-l border-white/5 min-h-12 md:min-h-16 space-y-0.5 md:space-y-1 touch-manipulation"
+                                        >
+                                          {hourEvents.map((ev, ei) => (
+                                            <div
+                                              key={ei}
+                                              onClick={() =>
+                                                setSelectedEventDetail(ev)
+                                              }
+                                              className="bg-cyan-500 text-white text-[10px] md:text-xs p-1 md:p-1.5 rounded font-medium truncate cursor-pointer hover:bg-cyan-600 transition-colors touch-manipulation"
+                                            >
+                                              {ev.title}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                ))}
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -1271,26 +1462,26 @@ export default function InputClient(_props: { session: Session }) {
                       </button>
                       <button
                         onClick={goToToday}
-                        className="text-blue-400/70 hover:text-blue-400 transition-colors ml-2"
-                        title="Back to Today"
+                        className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                       >
-                        <ArrowCounterClockwise size={20} weight="bold" />
+                        <ArrowCounterClockwise size={14} weight="bold" />
+                        Today
                       </button>
                     </div>
-                    <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-2xl p-4 md:p-8 flex-1 flex flex-col">
-                      <div className="grid grid-cols-7 gap-2 md:gap-6 mb-4 md:mb-6">
+                    <div className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl md:rounded-2xl p-3 md:p-6 lg:p-8 flex-1 flex flex-col">
+                      <div className="grid grid-cols-7 gap-1 md:gap-3 lg:gap-6 mb-3 md:mb-4 lg:mb-6">
                         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(
                           (day) => (
                             <div
                               key={day}
-                              className="text-center text-white/60 text-xs md:text-base font-semibold"
+                              className="text-center text-white/60 text-[10px] md:text-xs lg:text-base font-semibold"
                             >
                               {day}
                             </div>
                           ),
                         )}
                       </div>
-                      <div className="grid grid-cols-7 gap-2 md:gap-6 flex-1">
+                      <div className="grid grid-cols-7 gap-1 md:gap-3 lg:gap-6 flex-1">
                         {calendarIconDays.map((day, index) => {
                           const dayEvents = day ? getEventsForDate(day) : [];
                           const hasEvents = dayEvents.length > 0;
@@ -1299,38 +1490,46 @@ export default function InputClient(_props: { session: Session }) {
                             <div
                               key={index}
                               className={`
-                                                        relative aspect-square flex flex-col items-center justify-start p-1 md:p-2 text-sm md:text-xl rounded-lg md:rounded-xl cursor-pointer transition-all
-                                                        ${!day ? "invisible" : ""}
-                                                        ${isToday(day) ? "bg-blue-500 text-white font-bold ring-2 md:ring-4 ring-blue-400" : "text-white/80 hover:bg-white/10"}
-                                                    `}
+                                relative aspect-square flex flex-col items-center justify-start p-0.5 md:p-1.5 lg:p-2 text-xs md:text-sm lg:text-xl rounded-md md:rounded-lg lg:rounded-xl cursor-pointer transition-all touch-manipulation
+                                ${!day ? "invisible" : ""}
+                                ${isToday(day) ? "bg-blue-500 text-white font-bold ring-1 md:ring-2 lg:ring-4 ring-blue-400" : "text-white/80 hover:bg-white/10"}
+                              `}
                               title={
                                 hasEvents
                                   ? dayEvents.map((e) => e.title).join(", ")
                                   : ""
                               }
                             >
-                              <span className="font-semibold">{day}</span>
+                              <span className="font-semibold text-[11px] md:text-sm lg:text-xl">
+                                {day}
+                              </span>
                               {hasEvents && (
-                                <div className="mt-1 w-full space-y-0.5 overflow-hidden">
-                                  {dayEvents.slice(0, 3).map((event, i) => (
-                                    <button
-                                      key={i}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        if (day) handleOpenDateEvents(day);
-                                      }}
-                                      className={`text-[8px] md:text-xs truncate px-1 py-0.5 rounded w-full text-left cursor-pointer hover:opacity-80 transition-opacity ${
-                                        isToday(day)
-                                          ? "bg-white/20 text-white"
-                                          : "bg-blue-500/80 text-white"
-                                      }`}
-                                    >
-                                      {event.title}
-                                    </button>
-                                  ))}
-                                  {dayEvents.length > 3 && (
-                                    <div className="text-[8px] md:text-xs text-white/60">
-                                      +{dayEvents.length - 3} more
+                                <div className="mt-0.5 md:mt-1 w-full space-y-0.5 overflow-hidden">
+                                  {dayEvents
+                                    .slice(0, window.innerWidth < 768 ? 2 : 3)
+                                    .map((event, i) => (
+                                      <button
+                                        key={i}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          if (day) handleOpenDateEvents(day);
+                                        }}
+                                        className={`text-[8px] md:text-[10px] lg:text-xs truncate px-0.5 md:px-1 py-0.5 rounded w-full text-left cursor-pointer hover:opacity-80 transition-opacity touch-manipulation ${
+                                          isToday(day)
+                                            ? "bg-white/20 text-white"
+                                            : "bg-blue-500/80 text-white"
+                                        }`}
+                                      >
+                                        {event.title}
+                                      </button>
+                                    ))}
+                                  {dayEvents.length >
+                                    (window.innerWidth < 768 ? 2 : 3) && (
+                                    <div className="text-[8px] md:text-[10px] lg:text-xs text-white/60">
+                                      +
+                                      {dayEvents.length -
+                                        (window.innerWidth < 768 ? 2 : 3)}{" "}
+                                      more
                                     </div>
                                   )}
                                 </div>
@@ -1364,25 +1563,27 @@ export default function InputClient(_props: { session: Session }) {
                       </button>
                       <button
                         onClick={goToToday}
-                        className="text-blue-400/70 hover:text-blue-400 transition-colors ml-2"
-                        title="Back to Today"
+                        className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                       >
-                        <ArrowCounterClockwise size={20} weight="bold" />
+                        <ArrowCounterClockwise size={14} weight="bold" />
+                        Today
                       </button>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pb-20 md:pb-0">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4 lg:gap-6 pb-20 md:pb-8">
                       {Array.from({ length: 12 }).map((_, monthIndex) => {
-                        const monthEvents = calendarEvents.filter((ev) => {
-                          const d = new Date(ev.start);
-                          return (
-                            d.getFullYear() === currentYear &&
-                            d.getMonth() === monthIndex
-                          );
-                        });
+                        const monthEvents = filteredCalendarEvents.filter(
+                          (ev) => {
+                            const d = new Date(ev.start);
+                            return (
+                              d.getFullYear() === currentYear &&
+                              d.getMonth() === monthIndex
+                            );
+                          },
+                        );
                         return (
                           <div
                             key={monthIndex}
-                            className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-xl p-4"
+                            className="bg-white/5 md:bg-black/20 backdrop-blur-sm border border-white/10 rounded-lg md:rounded-xl p-3 md:p-4 touch-manipulation"
                           >
                             <h3 className="text-white text-base font-semibold mb-3 flex items-center justify-between">
                               {MONTH_NAMES[monthIndex]}
@@ -1430,10 +1631,9 @@ export default function InputClient(_props: { session: Session }) {
 
           {/* Main Content Area - Always visible */}
           <div
-            className={`flex-1 flex flex-col overflow-hidden min-h-0 ${showCalendarIconView ? "hidden md:flex" : "flex"}`}
+            className={`mt-5 flex-1 flex flex-col min-h-0 min-w-0 ${showCalendarIconView ? "hidden md:flex" : "flex"}`}
           >
-            {/* Scrollable Content */}
-            {/* Fixed Top Content (Mobile Buttons & Input) */}
+            {/* Fixed Top Content (Mobile Buttons) */}
             <div className="shrink-0 px-4 pt-4 md:px-6 md:pt-4">
               <div className="max-w-3xl mx-auto">
                 {/* Mobile Calendar View, Tasks, & AI History Buttons */}
@@ -1463,11 +1663,87 @@ export default function InputClient(_props: { session: Session }) {
               </div>
             </div>
 
-            {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto px-4 pb-4 md:px-6 md:pb-4">
+            {/* Scrollable Chat Content */}
+            <div className="flex-1 overflow-y-auto no-scrollbar h-50% px-2 pb-28 sm:px-4 sm:pb-32 md:px-6 md:pb-6 scroll-smooth">
               <div className="max-w-3xl mx-auto min-h-full flex flex-col">
-                {/* File Upload Area */}
-                {object ? (
+                {/* Reopened AI History Conversation */}
+                {reopenedHistory ? (
+                  <div className="flex flex-col gap-3 sm:gap-4 px-2 sm:px-4 py-4 sm:py-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <ClockCounterClockwiseIcon
+                          size={18}
+                          className="text-purple-400 sm:w-5 sm:h-5"
+                          weight="bold"
+                        />
+                        <h3 className="text-white font-semibold text-xs sm:text-sm">
+                          Previous Conversation
+                        </h3>
+                      </div>
+                      <button
+                        onClick={() => setReopenedHistory(null)}
+                        className="text-white/50 hover:text-white transition-colors"
+                      >
+                        <X size={16} className="sm:w-4.5 sm:h-4.5" />
+                      </button>
+                    </div>
+
+                    {/* Query */}
+                    <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg sm:rounded-xl p-3 sm:p-4">
+                      <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-blue-400" />
+                        <span className="text-blue-300 text-[10px] sm:text-xs font-semibold">
+                          You
+                        </span>
+                      </div>
+                      <p className="text-white/80 text-xs sm:text-sm leading-relaxed">
+                        {reopenedHistory.query}
+                      </p>
+                    </div>
+
+                    {/* Response */}
+                    <div className="bg-purple-500/10 border border-purple-500/20 rounded-lg sm:rounded-xl p-3 sm:p-4">
+                      <div className="flex items-center gap-2 mb-1.5 sm:mb-2">
+                        <div className="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-purple-400" />
+                        <span className="text-purple-300 text-[10px] sm:text-xs font-semibold">
+                          AI Assistant
+                        </span>
+                      </div>
+                      <p className="text-white/70 text-xs sm:text-sm leading-relaxed">
+                        {reopenedHistory.response}
+                      </p>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                      <button
+                        onClick={handleRerunHistory}
+                        className="flex-1 flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl bg-blue-500 hover:bg-blue-600 text-white font-medium text-xs sm:text-sm transition-colors"
+                      >
+                        <SparkleIcon
+                          size={14}
+                          className="sm:w-4 sm:h-4"
+                          weight="fill"
+                        />
+                        Re-run this query
+                      </button>
+                      <button
+                        onClick={() => {
+                          handleDeleteAIHistory(reopenedHistory.id);
+                          setReopenedHistory(null);
+                        }}
+                        className="flex items-center justify-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-lg sm:rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs sm:text-sm hover:bg-red-500/20 transition-all"
+                      >
+                        <TrashIcon
+                          size={14}
+                          className="sm:w-4 sm:h-4"
+                          weight="bold"
+                        />
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                ) : object ? (
                   <>
                     {error && (
                       <div className="text-red-500 mb-4 px-4">
@@ -1476,7 +1752,7 @@ export default function InputClient(_props: { session: Session }) {
                     )}
 
                     {object.event && (
-                      <div className="flex flex-col gap-3 px-4 text-sm">
+                      <div className="flex flex-col gap-2 sm:gap-3 px-2 sm:px-4 text-xs sm:text-sm">
                         {object.event?.name && (
                           <div className="event-row">
                             <span className="event-title">Name</span>{" "}
@@ -1510,10 +1786,10 @@ export default function InputClient(_props: { session: Session }) {
                           </div>
                         )}
                         {object.event?.additional_info && (
-                          <div className="flex flex-col items-start space-y-2 mt-4">
+                          <div className="flex flex-col items-start space-y-1.5 sm:space-y-2 mt-3 sm:mt-4">
                             <span className="event-title">Additional Info</span>{" "}
-                            <div className="border-white/20 rounded-lg border-[1.75] p-6 pl-10 w-full overflow-hidden">
-                              <ol className="list-disc space-y-3">
+                            <div className="border-white/20 rounded-lg border-[1.75] p-3 pl-6 sm:p-6 sm:pl-10 w-full overflow-hidden">
+                              <ol className="list-disc space-y-2 sm:space-y-3">
                                 {object.event.additional_info.map(
                                   (info, index) => (
                                     <li
@@ -1530,13 +1806,13 @@ export default function InputClient(_props: { session: Session }) {
                         )}
 
                         {/* Confirm & Schedule Button */}
-                        <div className="mt-6 space-y-3">
+                        <div className="mt-4 sm:mt-6 space-y-2 sm:space-y-3">
                           <button
                             onClick={handleScheduleEvent}
                             disabled={
                               isScheduling || scheduleStatus.type === "success"
                             }
-                            className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-linear-to-r from-blue-500 to-purple-600 text-white font-semibold text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="w-full flex items-center justify-center gap-2 px-4 sm:px-6 py-2.5 sm:py-3 rounded-lg sm:rounded-xl bg-linear-to-r from-blue-500 to-purple-600 text-white font-semibold text-xs sm:text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
                           >
                             {isScheduling ? (
                               <>
@@ -1559,13 +1835,13 @@ export default function InputClient(_props: { session: Session }) {
                           {/* Status Messages */}
                           {scheduleStatus.type && (
                             <div
-                              className={`px-4 py-3 rounded-lg border ${
+                              className={`px-3 sm:px-4 py-2 sm:py-3 rounded-lg border text-xs sm:text-sm ${
                                 scheduleStatus.type === "success"
                                   ? "bg-green-500/10 border-green-500/30 text-green-300"
                                   : "bg-red-500/10 border-red-500/30 text-red-300"
                               }`}
                             >
-                              <p className="text-sm">
+                              <p className="text-xs sm:text-sm">
                                 {scheduleStatus.message}
                               </p>
                             </div>
@@ -1577,9 +1853,9 @@ export default function InputClient(_props: { session: Session }) {
                 ) : (
                   <div
                     className={`
-                                    relative rounded-2xl border-2 border-dashed transition-all
+                                    relative rounded-xl sm:rounded-2xl border-2 border-dashed transition-all
                                     ${dragActive ? "border-blue-400 bg-blue-500/10" : "border-white/20 bg-white/5"}
-                                    backdrop-blur-sm py-6 px-4 md:py-8 md:px-6 flex-1 flex flex-col items-center justify-center
+                                    backdrop-blur-sm py-6 px-3 sm:px-4 md:py-8 md:px-6 flex-1 flex flex-col items-center justify-center min-h-48 sm:min-h-56
                                 `}
                     onDragEnter={handleDrag}
                     onDragLeave={handleDrag}
@@ -1620,25 +1896,28 @@ export default function InputClient(_props: { session: Session }) {
               </div>
             </div>
 
-            {/* Fixed Bottom Input Bar */}
-            <div className="shrink-0 px-4 py-4 md:px-8 border-t border-white/10">
+            {/* Sticky Bottom Input Bar - ALWAYS VISIBLE */}
+            <div className="shrink-0 px-2 py-2 sm:px-4 sm:py-3 md:px-8 md:py-4 border-t border-white/10 bg-black/60 backdrop-blur-md z-30">
               <div className="max-w-3xl mx-auto">
-                <div className="relative bg-black/80 backdrop-blur-md border border-white/20 rounded-2xl p-4">
-                  <div className="flex items-center gap-3">
+                <div className="relative bg-black/80 backdrop-blur-md border border-white/20 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4">
+                  <div className=" flex items-center gap-2 sm:gap-3">
                     <input
                       type="text"
                       value={inputMessage}
                       onChange={(e) => setInputMessage(e.target.value)}
                       onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
                       placeholder="How can I help you?"
-                      className="flex-1 bg-transparent text-white placeholder-white/40 text-sm focus:outline-none"
+                      className="flex-1 bg-transparent text-white placeholder-white/40 text-xs sm:text-sm focus:outline-none min-w-0"
                     />
 
                     {/* Selected File Preview */}
                     {selectedFile && (
-                      <div className="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-lg">
-                        <ImageIcon size={16} className="text-blue-300" />
-                        <span className="text-xs text-white/90 max-w-25 truncate">
+                      <div className="flex items-center gap-1.5 sm:gap-2 bg-white/10 px-2 py-1 sm:px-3 sm:py-1.5 rounded-lg min-w-0">
+                        <ImageIcon
+                          size={14}
+                          className="text-blue-300 shrink-0"
+                        />
+                        <span className="text-[10px] sm:text-xs text-white/90 max-w-16 sm:max-w-25 truncate hidden sm:inline">
                           {selectedFile.name}
                         </span>
                         <button
@@ -1651,55 +1930,55 @@ export default function InputClient(_props: { session: Session }) {
                     )}
 
                     {/* Action Icons */}
-                    {/* Action Icons */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
                       <button
                         onClick={handleLinkInput}
                         className="text-white/40 hover:text-white transition-colors"
                         title="Paste Link"
                       >
-                        <LinkIcon size={20} />
+                        <LinkIcon size={16} className="sm:w-5 sm:h-5" />
                       </button>
                       <button
                         onClick={handleVoiceInput}
                         className={`transition-colors ${isListening ? "text-red-500 animate-pulse" : "text-white/40 hover:text-white"}`}
                         title="Voice Input"
                       >
-                        <MicrophoneIcon size={20} />
+                        <MicrophoneIcon size={16} className="sm:w-5 sm:h-5" />
                       </button>
                       <button
                         onClick={handleFileSelect}
                         className="text-white/40 hover:text-white transition-colors"
                         title="Upload Image"
                       >
-                        <ImageIcon size={20} />
+                        <ImageIcon size={16} className="sm:w-5 sm:h-5" />
                       </button>
-                      <button className="text-white/40 hover:text-white transition-colors">
-                        <DotsNineIcon size={20} />
+                      <button className="text-white/40 hover:text-white transition-colors hidden sm:block">
+                        <DotsNineIcon size={16} className="sm:w-5 sm:h-5" />
                       </button>
 
                       {/* Divider */}
-                      <div className="w-px h-6 bg-white/20" />
+                      <div className="w-px h-5 sm:h-6 bg-white/20" />
 
                       {/* Send Button */}
                       {isLoading ? (
                         <button
                           onClick={stop}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 hover:shadow-lg bg-red-500 hover:bg-red-600"
+                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all duration-300 hover:shadow-lg bg-red-500 hover:bg-red-600 shrink-0"
                         >
                           <StopCircleIcon
+                            size={14}
                             weight="bold"
-                            className="text-white"
+                            className="text-white sm:w-4.5 sm:h-4.5"
                           />
                         </button>
                       ) : (
                         <button
                           onClick={handleSubmit}
-                          className="w-8 h-8 rounded-lg flex items-center justify-center transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30 bg-blue-500 hover:bg-blue-600"
+                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30 bg-blue-500 hover:bg-blue-600 shrink-0"
                         >
                           <PaperPlaneTiltIcon
-                            size={16}
-                            className="text-white"
+                            size={14}
+                            className="text-white sm:w-4.5 sm:h-4.5"
                             weight="fill"
                           />
                         </button>
@@ -1715,7 +1994,7 @@ export default function InputClient(_props: { session: Session }) {
 
       {/* Tasks Modal */}
       {showTasksModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -1723,9 +2002,9 @@ export default function InputClient(_props: { session: Session }) {
           />
 
           {/* Modal Content */}
-          <div className="relative w-full max-w-2xl bg-gray-900/80 backdrop-blur-xl border border-white/20 rounded-3xl overflow-hidden shadow-2xl">
+          <div className="relative w-full max-w-full md:max-w-2xl max-h-[90vh] md:max-h-[80vh] bg-gray-900/90 md:bg-gray-900/80 backdrop-blur-xl border-t md:border border-white/20 rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-white/10">
+            <div className="flex items-center justify-between p-4 md:p-6 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setShowTasksModal(false)}
@@ -1775,7 +2054,7 @@ export default function InputClient(_props: { session: Session }) {
             )}
 
             {/* Tasks List */}
-            <div className="p-6 space-y-3 max-h-[60vh] overflow-y-auto">
+            <div className="p-4 md:p-6 space-y-3 overflow-y-auto flex-1 min-h-0">
               {tasks.map((task) => (
                 <div
                   key={task.id}
@@ -1838,7 +2117,7 @@ export default function InputClient(_props: { session: Session }) {
 
       {/* AI History Modal */}
       {showAIHistoryModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -1846,9 +2125,9 @@ export default function InputClient(_props: { session: Session }) {
           />
 
           {/* Modal Content */}
-          <div className="relative w-full max-w-2xl bg-gray-900/80 backdrop-blur-xl border border-white/20 rounded-3xl overflow-hidden shadow-2xl">
+          <div className="relative w-full max-w-full md:max-w-2xl max-h-[90vh] md:max-h-[80vh] bg-gray-900/90 md:bg-gray-900/80 backdrop-blur-xl border-t md:border border-white/20 rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-white/10">
+            <div className="flex items-center justify-between p-4 md:p-6 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setShowAIHistoryModal(false)}
@@ -1867,11 +2146,20 @@ export default function InputClient(_props: { session: Session }) {
             </div>
 
             {/* History List */}
-            <div className="p-6 space-y-4 max-h-[60vh] overflow-y-auto">
+            <div className="p-4 md:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
               {aiHistory.map((item) => (
                 <div
                   key={item.id}
-                  className="bg-black/40 backdrop-blur-sm border border-white/10 rounded-xl p-4 hover:bg-black/60 transition-all group"
+                  className="bg-black/40 backdrop-blur-sm border border-white/10 rounded-xl p-4 hover:bg-black/60 transition-all group cursor-pointer"
+                  onClick={() =>
+                    handleReopenHistory({
+                      id: item.id,
+                      query: item.query,
+                      response: item.response,
+                      type: item.type,
+                    })
+                  }
+                  title="Click to reopen this conversation"
                 >
                   {/* Timestamp and Actions */}
                   <div className="flex items-center justify-between mb-3">
@@ -1881,7 +2169,10 @@ export default function InputClient(_props: { session: Session }) {
                     </div>
                     <button
                       className="p-1.5 text-red-400/60 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
-                      onClick={() => handleDeleteAIHistory(item.id)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteAIHistory(item.id);
+                      }}
                     >
                       <TrashIcon size={16} weight="bold" />
                     </button>
@@ -1946,14 +2237,14 @@ export default function InputClient(_props: { session: Session }) {
 
       {/* Date Events Popup — lists ALL events for a clicked date */}
       {showDateEventsModal && !selectedEventDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setShowDateEventsModal(false)}
           />
-          <div className="relative w-full max-w-lg bg-gray-900/80 backdrop-blur-xl border border-white/20 rounded-3xl overflow-hidden shadow-2xl">
+          <div className="relative w-full max-w-full md:max-w-lg max-h-[90vh] md:max-h-[80vh] bg-gray-900/90 md:bg-gray-900/80 backdrop-blur-xl border-t md:border border-white/20 rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl flex flex-col">
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-white/10">
+            <div className="flex items-center justify-between p-4 md:p-6 border-b border-white/10 shrink-0">
               <div className="flex items-center gap-3">
                 <CalendarIcon
                   size={22}
@@ -1974,7 +2265,7 @@ export default function InputClient(_props: { session: Session }) {
             </div>
 
             {/* Events List */}
-            <div className="p-4 space-y-3 max-h-[60vh] overflow-y-auto">
+            <div className="p-4 space-y-3 overflow-y-auto flex-1 min-h-0">
               {selectedDateEvents.length === 0 ? (
                 <div className="text-center py-8">
                   <CalendarIcon
@@ -2058,16 +2349,16 @@ export default function InputClient(_props: { session: Session }) {
 
       {/* Single Event Detail Modal (drill-down from date popup) */}
       {selectedEventDetail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center p-0 md:p-4">
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => {
               setSelectedEventDetail(null);
             }}
           />
-          <div className="relative w-full max-w-lg bg-gray-900/80 backdrop-blur-xl border border-white/20 rounded-3xl overflow-hidden shadow-2xl">
+          <div className="relative w-full max-w-full md:max-w-lg max-h-[90vh] md:max-h-[80vh] bg-gray-900/90 md:bg-gray-900/80 backdrop-blur-xl border-t md:border border-white/20 rounded-t-3xl md:rounded-3xl overflow-hidden shadow-2xl flex flex-col">
             {/* Header */}
-            <div className="p-6 border-b border-white/10">
+            <div className="p-4 md:p-6 border-b border-white/10 shrink-0">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <button
@@ -2093,7 +2384,7 @@ export default function InputClient(_props: { session: Session }) {
             </div>
 
             {/* Event Details */}
-            <div className="p-6 space-y-4">
+            <div className="p-4 md:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
               <div className="flex items-center gap-3 text-white/70">
                 <CalendarIcon
                   size={20}
@@ -2147,35 +2438,52 @@ export default function InputClient(_props: { session: Session }) {
             </div>
 
             {/* Actions */}
-            <div className="p-6 border-t border-white/10 flex gap-3">
-              <button
-                onClick={() => handleEditWithAI(selectedEventDetail)}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-linear-to-r from-blue-500 to-purple-600 text-white font-semibold text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30"
-              >
-                <SparkleIcon size={18} weight="fill" />
-                Edit with AI
-              </button>
-              <button
-                onClick={() => handleDeleteEvent(selectedEventDetail.id)}
-                disabled={isDeletingEvent === selectedEventDetail.id}
-                className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm hover:bg-red-500/20 transition-all disabled:opacity-30"
-              >
-                {isDeletingEvent === selectedEventDetail.id ? (
-                  <div className="w-4 h-4 border-2 border-red-400/30 border-t-red-400 rounded-full animate-spin" />
-                ) : (
-                  <TrashIcon size={18} weight="bold" />
-                )}
-                Delete
-              </button>
-              <button
-                onClick={() => {
-                  setSelectedEventDetail(null);
-                  setShowDateEventsModal(false);
-                }}
-                className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white/70 text-sm hover:bg-white/10 transition-all"
-              >
-                Close
-              </button>
+            <div className="p-4 md:p-6 border-t border-white/10 space-y-3 shrink-0">
+              {selectedEventDetail.googleCalendarLink && (
+                <a
+                  href={selectedEventDetail.googleCalendarLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white/80 text-sm font-medium hover:bg-white/10 transition-all"
+                >
+                  <CalendarIcon
+                    size={18}
+                    weight="bold"
+                    className="text-green-400"
+                  />
+                  Open in Google Calendar
+                </a>
+              )}
+              <div className="flex gap-3">
+                <button
+                  onClick={() => handleEditWithAI(selectedEventDetail)}
+                  className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-linear-to-r from-blue-500 to-purple-600 text-white font-semibold text-sm hover:from-blue-600 hover:to-purple-700 transition-all duration-300 hover:shadow-lg hover:shadow-blue-500/30"
+                >
+                  <SparkleIcon size={18} weight="fill" />
+                  Edit with AI
+                </button>
+                <button
+                  onClick={() => handleDeleteEvent(selectedEventDetail.id)}
+                  disabled={isDeletingEvent === selectedEventDetail.id}
+                  className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-sm hover:bg-red-500/20 transition-all disabled:opacity-30"
+                >
+                  {isDeletingEvent === selectedEventDetail.id ? (
+                    <div className="w-4 h-4 border-2 border-red-400/30 border-t-red-400 rounded-full animate-spin" />
+                  ) : (
+                    <TrashIcon size={18} weight="bold" />
+                  )}
+                  Delete
+                </button>
+                <button
+                  onClick={() => {
+                    setSelectedEventDetail(null);
+                    setShowDateEventsModal(false);
+                  }}
+                  className="px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white/70 text-sm hover:bg-white/10 transition-all"
+                >
+                  Close
+                </button>
+              </div>
             </div>
           </div>
         </div>
