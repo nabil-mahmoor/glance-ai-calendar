@@ -952,7 +952,7 @@ export default function InputClient(_props: { session: Session }) {
           </div>
         </div>
       ) : (
-        <div className="relative z-10 flex-1 flex overflow-y-auto no-scrollbar min-h-0 h-full mt-15">
+        <div className="relative z-10 flex-1 flex overflow-y-auto no-scrollbar min-h-0 h-full mt-18">
           {/* Left Sidebar - Dynamic width based on calendarIcon view */}
           {!showCalendarIconView ? (
             <div className="hidden md:flex w-85 lg:w-80 shrink-0 px-3 lg:px-4 py-2 flex-col overflow-y-auto no-scrollbar min-h-0">
