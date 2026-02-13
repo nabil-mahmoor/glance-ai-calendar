@@ -2,9 +2,8 @@
 
 import { signInGoogle } from "@/lib/actions/auth-actions";
 import { ArrowCircleRightIcon } from "@phosphor-icons/react/ssr";
-import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
 export default function HomeClient({ session }: { session: Session | null }) {
   const router = useRouter();
@@ -18,7 +17,7 @@ export default function HomeClient({ session }: { session: Session | null }) {
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-black flex flex-col">
+    <div className="relative h-full w-full overflow-hidden mt-40 bg-black flex flex-col items-center justify-center">
       {/* Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none bg-[#0a0c10]">
         <div className="absolute top-[10%] left-[5%] w-125 h-125 bg-blue-600/20 blur-[150px] rounded-full" />

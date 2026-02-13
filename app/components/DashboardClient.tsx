@@ -1,10 +1,9 @@
 "use client";
 
 import { signOut } from "@/lib/actions/auth-actions";
-import { SignOutIcon } from "@phosphor-icons/react/ssr";
-import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 // TODO: Backend - Need API endpoint to fetch Google Calendar events
 // TODO: Backend - Need to integrate with Google Calendar API to get user's events
@@ -40,10 +39,9 @@ export default function DashboardClient({ session }: { session: Session }) {
   const [hoveredEvent, setHoveredEvent] = useState<number | null>(null);
   const [mousePosition, setMousePosition] = useState(0);
 
-
   useEffect(() => {
     // Scroll down slightly on page load for natural centering
-    window.scrollTo({ top: 80, behavior: 'smooth' });
+    window.scrollTo({ top: 80, behavior: "smooth" });
   }, []);
 
   const handleSignOut = async () => {
@@ -59,7 +57,7 @@ export default function DashboardClient({ session }: { session: Session }) {
   };
 
   return (
-    <div className="relative h-full w-full overflow-y-auto bg-black flex flex-col">
+    <div className="relative h-full w-full mt-20 overflow-y-auto bg-black flex flex-col">
       {/* Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute top-[15%] right-[20%] w-150 h-150 bg-blue-600/15 blur-[150px] rounded-full" />
@@ -74,10 +72,14 @@ export default function DashboardClient({ session }: { session: Session }) {
           {/* Heading */}
           <div className="text-center mb-8">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-4 leading-tight">
-              Your Schedule<br />Powered by Context
+              Your Schedule
+              <br />
+              Powered by Context
             </h1>
             <p className="text-sm sm:text-base text-gray-300 max-w-2xl mx-auto">
-              Stop manual entry. Upload flyers, voice notes, or text screenshots,<br className="hidden sm:block" />
+              Stop manual entry. Upload flyers, voice notes, or text
+              screenshots,
+              <br className="hidden sm:block" />
               and let our AI handle the conflicts and details automatically.
             </p>
           </div>
@@ -109,7 +111,9 @@ export default function DashboardClient({ session }: { session: Session }) {
                 <div className="absolute top-0 left-0 right-0 flex justify-between">
                   {Array.from({ length: 25 }).map((_, i) => (
                     <div key={i} className="relative">
-                      <div className={`w-px bg-gray-600 ${i % 4 === 0 ? 'h-4' : 'h-2'}`} />
+                      <div
+                        className={`w-px bg-gray-600 ${i % 4 === 0 ? "h-4" : "h-2"}`}
+                      />
                     </div>
                   ))}
                 </div>
@@ -137,13 +141,19 @@ export default function DashboardClient({ session }: { session: Session }) {
                         <div className="absolute top-12 left-1/2 transform -translate-x-1/2 w-72 bg-black/90 backdrop-blur-md border border-white/20 rounded-lg p-5 shadow-2xl z-30 mt-2">
                           <div className="flex items-start gap-3 mb-2">
                             <div className="w-8 h-8 rounded-full bg-linear-to-br from-blue-500 to-purple-500 flex items-center justify-center shrink-0">
-                              <span className="text-white text-sm">{event.icon}</span>
+                              <span className="text-white text-sm">
+                                {event.icon}
+                              </span>
                             </div>
                             <div className="flex-1">
-                              <h3 className="text-white font-semibold text-base mb-1">{event.title}</h3>
+                              <h3 className="text-white font-semibold text-base mb-1">
+                                {event.title}
+                              </h3>
                             </div>
                           </div>
-                          <p className="text-gray-400 text-sm leading-relaxed pl-11">{event.description}</p>
+                          <p className="text-gray-400 text-sm leading-relaxed pl-11">
+                            {event.description}
+                          </p>
                         </div>
                       )}
                     </div>

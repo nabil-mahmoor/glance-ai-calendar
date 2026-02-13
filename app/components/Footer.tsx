@@ -12,7 +12,9 @@ export default function Footer({ session }: { session: Session | null }) {
 
   // Determine the target page based on login status
   const tryForFreeHref = user ? "/dashboard" : "/home";
-  const tryForFreeActive = user ? pathname === "/dashboard" : pathname === "/home";
+  const tryForFreeActive = user
+    ? pathname === "/dashboard"
+    : pathname === "/home";
 
   return (
     <footer className="mx-auto flex flex-col items-center justify-center w-full sticky bottom-5 z-50 bg-[#0a0c10]">
@@ -26,10 +28,11 @@ export default function Footer({ session }: { session: Session | null }) {
         <div className="flex items-center justify-center h-12 px-2 py-1">
           <Link
             href="/"
-            className={`px-6 py-2 text-sm font-medium transition rounded-full ${pathname === "/"
-                ? "bg-gray-800 text-white"  // Active state style
+            className={`px-6 py-2 text-sm font-medium transition rounded-full ${
+              pathname === "/"
+                ? "bg-gray-800 text-white" // Active state style
                 : "text-gray-400 hover:text-white hover:bg-gray-800" // Normal state style
-              }`}
+            }`}
           >
             Overview
           </Link>
@@ -38,10 +41,11 @@ export default function Footer({ session }: { session: Session | null }) {
 
           <Link
             href={tryForFreeHref}
-            className={`px-6 py-2 text-sm font-medium transition rounded-full ${tryForFreeActive
+            className={`px-6 py-2 text-sm font-medium transition rounded-full ${
+              tryForFreeActive
                 ? "bg-gray-800 text-white" // Active state style
                 : "text-gray-400 hover:text-white hover:bg-gray-800" // Normal state style
-              }`}
+            }`}
           >
             Try for Free
           </Link>

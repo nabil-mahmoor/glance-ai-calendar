@@ -2,6 +2,7 @@
 
 import { experimental_useObject as useObject } from "@ai-sdk/react";
 import {
+  ArrowCounterClockwiseIcon,
   CalendarIcon,
   CaretLeftIcon,
   CaretRightIcon,
@@ -12,6 +13,7 @@ import {
   ImageIcon,
   LinkIcon,
   ListBulletsIcon,
+  MapPinIcon,
   MicrophoneIcon,
   PaperPlaneTiltIcon,
   PencilSimpleIcon,
@@ -19,11 +21,9 @@ import {
   SparkleIcon,
   StopCircleIcon,
   TrashIcon,
-  MapPinIcon,
-  ArrowCounterClockwise,
-  X,
+  XIcon,
 } from "@phosphor-icons/react";
-import { useMemo, useRef, useState, useEffect, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { eventSchema } from "../api/event-data/schema";
 
 const categories = [
@@ -903,7 +903,7 @@ export default function InputClient(_props: { session: Session }) {
               onClick={() => setToast(null)}
               className="text-white/50 hover:text-white transition-colors shrink-0"
             >
-              <X size={14} />
+              <XIcon size={14} />
             </button>
           </div>
         </div>
@@ -952,10 +952,10 @@ export default function InputClient(_props: { session: Session }) {
           </div>
         </div>
       ) : (
-        <div className="relative z-10 flex-1 flex overflow-y-auto no-scrollbar min-h-0 h-full mt-18">
+        <div className="relative z-10 flex-1 flex overflow-y-auto min-h-0 h-full py-4 mt-20">
           {/* Left Sidebar - Dynamic width based on calendarIcon view */}
           {!showCalendarIconView ? (
-            <div className="hidden md:flex w-85 lg:w-80 shrink-0 px-3 lg:px-4 py-2 flex-col overflow-y-auto no-scrollbar min-h-0">
+            <div className="hidden md:flex w-85 lg:w-80 shrink-0 px-3 lg:px-4 flex-col overflow-y-auto min-h-0">
               {/* Sticky Footer: Calendar View Button */}
               <div className="mb-3">
                 <button
@@ -1015,7 +1015,7 @@ export default function InputClient(_props: { session: Session }) {
                         className="text-blue-400/70 hover:text-blue-400 transition-colors mr-1"
                         title="Back to Today"
                       >
-                        <ArrowCounterClockwise size={12} weight="bold" />
+                        <ArrowCounterClockwiseIcon size={12} weight="bold" />
                       </button>
                       <button
                         onClick={previousMonth}
@@ -1178,7 +1178,7 @@ export default function InputClient(_props: { session: Session }) {
                           className="hover:text-blue-100 transition-colors"
                           title="Clear filter"
                         >
-                          <X size={14} weight="bold" />
+                          <XIcon size={14} weight="bold" />
                         </button>
                       </div>
                     )}
@@ -1257,7 +1257,7 @@ export default function InputClient(_props: { session: Session }) {
                         onClick={goToToday}
                         className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                       >
-                        <ArrowCounterClockwise size={14} weight="bold" />
+                        <ArrowCounterClockwiseIcon size={14} weight="bold" />
                         Today
                       </button>
                     </div>
@@ -1362,7 +1362,10 @@ export default function InputClient(_props: { session: Session }) {
                             onClick={goToToday}
                             className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                           >
-                            <ArrowCounterClockwise size={14} weight="bold" />
+                            <ArrowCounterClockwiseIcon
+                              size={14}
+                              weight="bold"
+                            />
                             Today
                           </button>
                         </div>
@@ -1464,7 +1467,7 @@ export default function InputClient(_props: { session: Session }) {
                         onClick={goToToday}
                         className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                       >
-                        <ArrowCounterClockwise size={14} weight="bold" />
+                        <ArrowCounterClockwiseIcon size={14} weight="bold" />
                         Today
                       </button>
                     </div>
@@ -1565,7 +1568,7 @@ export default function InputClient(_props: { session: Session }) {
                         onClick={goToToday}
                         className="flex items-center gap-1.5 px-3 py-1.5 ml-2 rounded-full bg-blue-500/15 border border-blue-500/40 text-blue-300 hover:bg-blue-500/25 hover:text-blue-200 transition-all text-xs font-medium"
                       >
-                        <ArrowCounterClockwise size={14} weight="bold" />
+                        <ArrowCounterClockwiseIcon size={14} weight="bold" />
                         Today
                       </button>
                     </div>
@@ -1634,7 +1637,7 @@ export default function InputClient(_props: { session: Session }) {
             className={`mt-5 flex-1 flex flex-col min-h-0 min-w-0 ${showCalendarIconView ? "hidden md:flex" : "flex"}`}
           >
             {/* Fixed Top Content (Mobile Buttons) */}
-            <div className="shrink-0 px-4 pt-4 md:px-6 md:pt-4">
+            <div className="shrink-0 px-4 md:px-6">
               <div className="max-w-3xl mx-auto">
                 {/* Mobile Calendar View, Tasks, & AI History Buttons */}
                 <div className="md:hidden mb-4 grid grid-cols-3 gap-2">
@@ -1684,7 +1687,7 @@ export default function InputClient(_props: { session: Session }) {
                         onClick={() => setReopenedHistory(null)}
                         className="text-white/50 hover:text-white transition-colors"
                       >
-                        <X size={16} className="sm:w-4.5 sm:h-4.5" />
+                        <XIcon size={16} className="sm:w-4.5 sm:h-4.5" />
                       </button>
                     </div>
 
@@ -1897,7 +1900,7 @@ export default function InputClient(_props: { session: Session }) {
             </div>
 
             {/* Sticky Bottom Input Bar - ALWAYS VISIBLE */}
-            <div className="shrink-0 px-2 py-2 sm:px-4 sm:py-3 md:px-8 md:py-4 border-t border-white/10 bg-black/60 backdrop-blur-md z-30">
+            <div className="shrink-0 sticky bottom-0 left-0 right-0 px-2 py-2 sm:px-4 sm:py-3 md:px-8 md:py-4 border-t border-white/10 bg-black/60 backdrop-blur-md z-30">
               <div className="max-w-3xl mx-auto">
                 <div className="relative bg-black/80 backdrop-blur-md border border-white/20 rounded-xl sm:rounded-2xl p-2 sm:p-3 md:p-4">
                   <div className=" flex items-center gap-2 sm:gap-3">
@@ -1924,7 +1927,7 @@ export default function InputClient(_props: { session: Session }) {
                           onClick={removeFile}
                           className="text-white/60 hover:text-white transition-colors"
                         >
-                          <X size={14} />
+                          <XIcon size={14} />
                         </button>
                       </div>
                     )}
@@ -2260,7 +2263,7 @@ export default function InputClient(_props: { session: Session }) {
                 onClick={() => setShowDateEventsModal(false)}
                 className="text-white/70 hover:text-white transition-colors"
               >
-                <X size={24} />
+                <XIcon size={24} />
               </button>
             </div>
 
@@ -2378,7 +2381,7 @@ export default function InputClient(_props: { session: Session }) {
                   }}
                   className="text-white/70 hover:text-white transition-colors shrink-0"
                 >
-                  <X size={24} />
+                  <XIcon size={24} />
                 </button>
               </div>
             </div>
