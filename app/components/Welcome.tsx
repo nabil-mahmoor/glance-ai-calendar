@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import { useState, useEffect } from "react";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react"; // Arrows
+import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 const words = [
   "AI Powered Calendar",
@@ -64,7 +64,7 @@ export default function Welcome({ session }: { session: Session | null }) {
   };
 
   return (
-    <div className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-[#0a0c10] text-white">
+    <div className="relative min-h-dvh w-full flex flex-col items-center justify-center overflow-hidden bg-[#0a0c10] text-white">
       {/* Background Glows */}
       <div className="fixed inset-0 z-0 pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[70%] h-[60%] bg-blue-900/20 blur-[120px] rounded-full animate-glow" />
@@ -114,7 +114,7 @@ export default function Welcome({ session }: { session: Session | null }) {
       </button>
 
       {/* Main Content */}
-      <div className="z-10 text-center px-4 max-w-4xl mb-20 sm:mb-50">
+      <div className="z-10 text-center px-4 max-w-4xl">
         <p className="text-gray-400 text-xs sm:text-sm uppercase tracking-[0.2em] my-2">
           Get Started
         </p>
